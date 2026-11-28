@@ -210,3 +210,70 @@ a.btn { display: flex; align-items: center; justify-content: center; text-decora
 .field.url { height: 56px; font-size: 18px; text-align: left; padding: 0 12px; color: var(--ink); font-family: inherit; font-weight: 500; }
 .openbox { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--black); border: 3px solid var(--yellow); }
 .openbox p { color: #fff; }
+
+/* ===== 볼륨감: 도톰한 단추, 떠 있는 판, 움푹 들어간 화면 ===== */
+body { background: #0B1530 linear-gradient(#0E1A3B, #080F24) fixed; }
+.btn {
+  background: linear-gradient(#3A4C86, #22325E 55%, #1A2850);
+  border-width: 3px; border-color: #7386C4 #070D20 #070D20 #7386C4;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.22), inset 0 -3px 0 rgba(0,0,0,.28), 3px 4px 0 rgba(0,0,0,.55);
+  text-shadow: 0 1px 0 rgba(0,0,0,.5);
+  position: relative; top: 0; left: 0;
+}
+.btn:active:not(:disabled), .btn[aria-pressed="true"] {
+  top: 2px; left: 2px;
+  box-shadow: inset 0 3px 5px rgba(0,0,0,.45), 1px 1px 0 rgba(0,0,0,.55);
+}
+.btn.y { background: linear-gradient(#FFEFA0, #FFD84A 50%, #E6B82A); border-color: #FFF8D0 #7A5E08 #7A5E08 #FFF8D0; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+.btn.y[aria-pressed="true"] { background: linear-gradient(#E6B82A, #FFD84A); border-color: #7A5E08 #FFF8D0 #FFF8D0 #7A5E08; }
+.btn.g { background: linear-gradient(#5FE08F, #1FAF5A 50%, #178A46); border-color: #B8F5D0 #08401F #08401F #B8F5D0; text-shadow: 0 1px 0 rgba(255,255,255,.35); }
+.btn.r { background: linear-gradient(#FF7A70, #FF3B30 50%, #D4281E); border-color: #FFC6C1 #6E0F0A #6E0F0A #FFC6C1; }
+.seatbtn.taken { background: #222B47; box-shadow: inset 0 2px 5px rgba(0,0,0,.5); border-color: #070D20 #3A4670 #3A4670 #070D20; text-shadow: none; }
+
+.win, .tile, .bigp {
+  background: linear-gradient(#22346A, #17244C);
+  border-width: 5px; border-color: #7386C4 #070D20 #070D20 #7386C4;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.06), 6px 8px 0 rgba(0,0,0,.5);
+}
+.tile { border-width: 4px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 4px 5px 0 rgba(0,0,0,.5); padding: 6px; }
+.tile:active { transform: translate(2px, 2px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), 2px 3px 0 rgba(0,0,0,.5); }
+.tile.flag { background: linear-gradient(#7A211A, #4A120E); }
+.win .title, .bar, .side .hd {
+  background: linear-gradient(#3558C8, #1E3A8A 60%, #17307A);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.25), inset 0 -2px 0 rgba(0,0,0,.3);
+  text-shadow: 0 2px 0 rgba(0,0,0,.45);
+}
+.strip {
+  background: linear-gradient(#4FD684, #1FAF5A 55%, #178A46);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.25);
+  text-shadow: 0 1px 0 rgba(0,0,0,.45);
+}
+.tile.off .strip { background: linear-gradient(#66728F, #4A5672 55%, #3C4760); }
+.tile.flag .strip { background: linear-gradient(#FF6A5E, #D92D20 55%, #B01E13); }
+
+/* 움푹 들어간 것들: 학생 화면, 숫자 칸, 입력 칸 */
+.scr, .field, .box, .digitsrow div, .pick3, .chips, .openbox {
+  box-shadow: inset 0 4px 10px rgba(0,0,0,.75), inset 0 0 0 1px rgba(0,0,0,.6);
+}
+.scr { border-width: 4px; border-color: #050915 #3B4C82 #3B4C82 #050915; }
+.box, .field, .digitsrow div { border-color: #050915 #6D80BE #6D80BE #050915; }
+.box b, .field, .digitsrow div { text-shadow: 0 0 10px rgba(92,255,143,.55); }
+.field.num { text-shadow: 0 0 10px rgba(255,216,74,.5); }
+.field.url { text-shadow: none; }
+
+.top { background: linear-gradient(#22346A, #13224A); border-bottom: 5px solid #050915; box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 0 4px 0 rgba(0,0,0,.35); position: relative; z-index: 1; }
+.bot { background: linear-gradient(#0A1228, #050B1C); border-top: 4px solid #5A6EA3; box-shadow: inset 0 3px 6px rgba(0,0,0,.6); }
+.brand { text-shadow: 2px 3px 0 rgba(0,0,0,.55); }
+.bot .tag { box-shadow: inset 0 2px 0 rgba(255,255,255,.25), inset 0 -2px 0 rgba(0,0,0,.25), 2px 2px 0 rgba(0,0,0,.5); }
+.row { background: linear-gradient(#22346A, #13224A); box-shadow: inset 0 2px 0 rgba(255,255,255,.14), 2px 3px 0 rgba(0,0,0,.5); }
+.row.on { background: linear-gradient(#FFEFA0, #FFD84A 50%, #E6B82A); box-shadow: inset 0 3px 5px rgba(0,0,0,.25); }
+.row.flag { background: linear-gradient(#E0463A, #B42318); }
+.chip { box-shadow: inset 0 2px 0 rgba(255,255,255,.2), 2px 2px 0 rgba(0,0,0,.5); }
+.chip.on { background: linear-gradient(#4FD684, #1FAF5A); }
+.sw { box-shadow: inset 0 3px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.3), 2px 3px 0 rgba(0,0,0,.55); border-color: #050915; }
+.qr { box-shadow: 6px 8px 0 rgba(0,0,0,.5); }
+.grid { gap: 14px; padding: 0 6px 8px 0; }
+.quad { gap: 14px; padding: 0 6px 8px 0; }
+.list { padding: 0 6px 4px 0; gap: 7px; }
+.livebar { box-shadow: inset 0 2px 0 rgba(255,255,255,.3), inset 0 -2px 0 rgba(0,0,0,.25); }
+@media (max-width: 700px) { .grid { gap: 8px; } .tile { box-shadow: 2px 3px 0 rgba(0,0,0,.5); padding: 3px; } }
