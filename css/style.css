@@ -156,3 +156,20 @@ button { font: inherit; color: inherit; }
   .digitsrow div { width: 72px; height: 96px; font-size: 64px; }
   .brand small { display: none; }
 }
+
+/* 휴대폰처럼 좁은 화면 */
+.bot .tag, .bot .mono { white-space: nowrap; }
+@media (max-width: 700px) {
+  .top { gap: 8px; padding: 8px 10px; }
+  .brand { font-size: 20px; }
+  .stage { padding: 8px; }
+  .grid { gap: 6px; }
+  .tile { padding: 3px; border-width: 3px; gap: 3px; }
+  .strip { padding: 0 5px; gap: 5px; font-size: 13px; }
+  .strip span:nth-child(2) { display: none; }
+  .empty { font-size: 11px; white-space: nowrap; }
+  .bot { gap: 8px; padding: 4px 8px; font-size: 12px; }
+  .bot #notice, .bot .al { display: none; }
+  .tools .btn { padding: 0 10px; font-size: 13px; }
+  .sw { width: 36px; height: 36px; }
+}
