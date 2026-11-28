@@ -48,7 +48,10 @@
         .then(function () { openRoom(code, count); })
         .catch(function (e) {
           if (++tries < 20) return attempt();
-          if (msgEl) msgEl.textContent = '반을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.';
+          var why = String((e && (e.code || e.message)) || e);
+          if (msgEl) msgEl.textContent = /permission/i.test(why)
+            ? '반을 만들지 못했어요. 데이터베이스 규칙이 게시됐는지 확인해 주세요. (PERMISSION_DENIED)'
+            : '반을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요. (' + why + ')';
           throw e;
         });
     }
