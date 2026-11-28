@@ -173,3 +173,22 @@ button { font: inherit; color: inherit; }
   .tools .btn { padding: 0 10px; font-size: 13px; }
   .sw { width: 36px; height: 36px; }
 }
+
+/* 반코드 화면: 좁은 화면에서 한 화면에 들어오게 */
+.ovhead .brand, .ovhead .btn { white-space: nowrap; }
+@media (max-width: 900px) {
+  .overlay { gap: 12px; }
+  .ovhead { gap: 8px; }
+  .ovhead .brand { font-size: 20px; }
+  .ovhead > span { display: none; }
+  .codewrap { flex: none; flex-direction: column; align-items: stretch; gap: 14px; }
+  .codeleft { min-width: 0; gap: 8px; }
+  .codeleft .k { font-size: 15px; }
+  .codeleft .url { font-size: 19px; }
+  .digitsrow { gap: 8px; }
+  .digitsrow div { width: 60px; height: 76px; font-size: 52px; border-width: 3px; }
+  .qr { width: min(62vw, 300px); height: min(62vw, 300px); padding: 10px; margin: 0 auto; }
+  .qrcap { font-size: 14px; margin-top: 6px; }
+  .chips { flex-wrap: wrap; gap: 8px; padding: 8px; font-size: 13px; }
+  .chip { width: 32px; height: 28px; font-size: 12px; }
+}
