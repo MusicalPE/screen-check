@@ -1,0 +1,198 @@
+// 학생 화면: 반코드와 번호로 들어와 내 화면을 선생님께 보낸다.
+(function () {
+  'use strict';
+  var B = window.Backend, C = window.SC;
+  var $ = function (id) { return document.getElementById(id); };
+  var st = { code: '', seat: 0, count: 0, uid: null, stream: null, track: null, pc: null, dc: null, sender: null,
+             off: null, sharing: false, since: 0, retry: null, waitT: null, discT: null, q: 'low' };
+  var Q = { idle: { w: 240, f: 1, b: 60000 }, low: { w: 480, f: 4, b: 250000 },
+            mid: { w: 960, f: 10, b: 1000000 }, high: { w: 0, f: 15, b: 3000000 } };
+
+  function show(id) {
+    ['sJoin', 'sShare', 'sLive'].forEach(function (v) { $(v).hidden = v !== id; });
+    $('stepLabel').textContent = (id === 'sJoin' ? 1 : id === 'sShare' ? 2 : 3) + ' / 3';
+  }
+  function path() { return 'signal/' + st.code + '/' + st.seat; }
+  function setLive(kind) {
+    var ok = kind === 'ok';
+    $('liveBar').className = 'livebar mono' + (ok ? '' : ' wait');
+    $('liveSeat').textContent = C.pad2(st.seat) + '번 ' + (ok ? '사용중' : '연결 중');
+    if (ok) { $('liveTitle').textContent = '선생님께 보여 주는 중'; $('liveDesc').textContent = '이 창은 그대로 두고 하던 공부를 이어 가요.'; }
+    else if (kind === 'wait') { $('liveTitle').textContent = '선생님 화면을 기다리는 중'; $('liveDesc').textContent = '선생님 화면이 켜지면 바로 이어져요.'; }
+    else if (kind === 're') { $('liveTitle').textContent = '다시 연결하는 중'; $('liveDesc').textContent = '와이파이가 잠깐 끊겼어요. 그대로 기다려요.'; }
+    else { $('liveTitle').textContent = '연결하는 중'; $('liveDesc').textContent = '잠깐만 기다려요.'; }
+  }
+
+  // 1. 입장
+  function join(e) {
+    e.preventDefault();
+    var code = $('inCode').value.replace(/\D/g, '');
+    var seat = parseInt($('inSeat').value, 10);
+    var msg = $('joinMsg'); msg.className = 'msg';
+    if (code.length !== 4) { msg.textContent = '반코드는 숫자 4개예요.'; return; }
+    if (!(seat >= 1)) { msg.textContent = '내 번호를 넣어 주세요.'; return; }
+    msg.textContent = ''; $('btnJoin').disabled = true;
+    B.goOnline();
+    B.signInAnon().then(function (u) {
+      st.uid = u.uid;
+      return B.get('rooms/' + code);
+    }).then(function (room) {
+      $('btnJoin').disabled = false;
+      if (!room) { msg.textContent = '반코드를 다시 확인해요.'; return; }
+      if (seat > room.count) { msg.textContent = '번호는 1번부터 ' + room.count + '번까지예요.'; return; }
+      st.code = code; st.seat = seat; st.count = room.count;
+      try { sessionStorage.setItem('sc', JSON.stringify({ code: code, seat: seat })); } catch (_) {}
+      $('shareWho').textContent = C.pad2(seat) + '번 좌석 · 반코드 ' + code;
+      $('shareMsg').textContent = '';
+      show('sShare');
+    }).catch(function () {
+      $('btnJoin').disabled = false;
+      msg.textContent = '연결이 안 돼요. 와이파이를 확인해요.';
+    });
+  }
+
+  // 2. 화면 공유 시작
+  function share() {
+    $('shareMsg').textContent = '';
+    navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'monitor', frameRate: { ideal: 15, max: 15 } }, audio: false })
+      .then(function (stream) {
+        st.stream = stream; st.track = stream.getVideoTracks()[0]; st.sharing = true; st.since = 0;
+        try { st.track.contentHint = 'detail'; } catch (_) {}
+        st.track.addEventListener('ended', function () { stop('ended'); });
+        show('sLive'); setLive('new');
+        connect();
+      })
+      .catch(function () { $('shareMsg').textContent = '화면 공유가 취소됐어요. 다시 눌러 주세요.'; });
+  }
+
+  // 지금 연결을 떼어 낸다. delay를 주면 떼어 낸 그 연결만 조금 뒤에 닫는다(인사말이 갈 틈).
+  function closePc(delay) {
+    clearTimeout(st.waitT); clearTimeout(st.discT);
+    if (st.off) { st.off(); st.off = null; }
+    var pc = st.pc, dc = st.dc; st.pc = null; st.dc = null; st.sender = null;
+    if (dc) dc.onclose = null;
+    if (pc) pc.onconnectionstatechange = null;
+    function shut() {
+      if (dc) { try { dc.close(); } catch (_) {} }
+      if (pc) { try { pc.close(); } catch (_) {} }
+    }
+    if (delay) setTimeout(shut, delay); else shut();
+  }
+  function reconnect(delay) {
+    if (!st.sharing || st.retry) return;
+    st.retry = setTimeout(function () { st.retry = null; if (st.sharing) connect(); }, delay || 2000);
+  }
+
+  // 3. 선생님 기기와 길 트기. 화면이 이어지면 파이어베이스 연결은 바로 끊는다.
+  function connect() {
+    closePc();
+    B.goOnline();
+    var pc = new RTCPeerConnection(C.ICE); st.pc = pc;
+    var dc = pc.createDataChannel('ctl'); st.dc = dc;
+    dc.onmessage = function (m) {
+      var d; try { d = JSON.parse(m.data); } catch (_) { return; }
+      if (d.t === 'q') applyQ(d.l);
+      else if (d.t === 'kick') stop('kick');
+    };
+    dc.onclose = function () { if (st.pc === pc && st.sharing) { setLive('re'); reconnect(1500); } };
+    st.sender = pc.addTrack(st.track, st.stream);
+    pc.onconnectionstatechange = function () {
+      if (st.pc !== pc) return;
+      var s = pc.connectionState;
+      if (s === 'connected') {
+        clearTimeout(st.waitT); clearTimeout(st.discT);
+        if (st.off) { st.off(); st.off = null; }
+        if (!st.since) st.since = Date.now();
+        setLive('ok'); applyQ(st.q);
+        B.goOffline();
+      } else if (s === 'failed') { setLive('re'); reconnect(); }
+      else if (s === 'disconnected') {
+        st.discT = setTimeout(function () { if (st.pc === pc && pc.connectionState !== 'connected') { setLive('re'); reconnect(100); } }, 5000);
+      }
+    };
+    var p = path();
+    pc.createOffer().then(function (o) { return pc.setLocalDescription(o); })
+      .then(function () { return C.iceDone(pc); })
+      .then(function () {
+        if (st.pc !== pc) return;
+        return B.set(p, { uid: st.uid, offer: { type: pc.localDescription.type, sdp: pc.localDescription.sdp }, ts: B.TS }).then(function () {
+          if (st.pc !== pc) return;
+          st.off = B.onValue(p, function (v) {
+            if (st.pc !== pc || !v) return;
+            if (v.reject) { stop(v.reject === 'taken' ? 'taken' : 'range'); return; }
+            if (v.answer && pc.signalingState === 'have-local-offer') pc.setRemoteDescription(v.answer).catch(C.noop);
+          });
+          st.waitT = setTimeout(function () {
+            if (st.pc === pc && pc.connectionState !== 'connected') { setLive('wait'); reconnect(15000); }
+          }, 12000);
+        });
+      })
+      .catch(function (e) {
+        if (st.pc !== pc) return;
+        if (e && /permission/i.test(String(e.code || e.message || e))) stop('taken');
+        else { setLive('re'); reconnect(3000); }
+      });
+  }
+
+  // 선생님이 보는 방식에 따라 보내는 화질을 바꾼다.
+  function applyQ(level) {
+    if (!Q[level]) return;
+    st.q = level;
+    var sender = st.sender; if (!sender) return;
+    var q = Q[level], p = sender.getParameters();
+    if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+    var w = (st.track.getSettings && st.track.getSettings().width) || 1280;
+    p.encodings[0].scaleResolutionDownBy = q.w ? Math.max(1, w / q.w) : 1;
+    p.encodings[0].maxFramerate = q.f;
+    p.encodings[0].maxBitrate = q.b;
+    try { sender.setParameters(p).catch(C.noop); } catch (_) {}
+  }
+
+  function stop(reason) {
+    var wasSharing = st.sharing;
+    st.sharing = false;
+    clearTimeout(st.retry); st.retry = null;
+    try { if (st.dc && st.dc.readyState === 'open') st.dc.send(JSON.stringify({ t: 'bye' })); } catch (_) {}
+    var p = path();
+    closePc(150);
+    if (st.stream) { st.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (_) {} }); st.stream = null; }
+    if (wasSharing) {
+      B.goOnline();
+      B.remove(p).catch(C.noop).then(function () { if (!st.sharing) B.goOffline(); });
+    }
+    if (reason === 'kick' || reason === 'taken' || reason === 'range') {
+      var m = $('joinMsg'); m.className = 'msg';
+      m.textContent = reason === 'kick' ? '선생님이 내보냈어요. 다시 들어오려면 번호를 넣어요.'
+        : reason === 'taken' ? '이미 들어온 번호예요. 내 번호를 다시 확인해요.'
+        : '없는 번호예요. 내 번호를 다시 확인해요.';
+      show('sJoin');
+    } else {
+      $('shareMsg').textContent = '화면 공유를 멈췄어요. 다시 보여 주려면 단추를 눌러요.';
+      show('sShare');
+    }
+  }
+
+  function boot() {
+    B.init();
+    var q = new URLSearchParams(location.search).get('c');
+    var saved = null; try { saved = JSON.parse(sessionStorage.getItem('sc')); } catch (_) {}
+    if (q && /^\d{4}$/.test(q)) $('inCode').value = q;
+    else if (saved && saved.code) $('inCode').value = saved.code;
+    if (saved && saved.seat && (!q || q === saved.code)) $('inSeat').value = saved.seat;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+      $('joinMsg').textContent = '이 기기에서는 화면 공유가 안 돼요. 웨일북이나 노트북으로 들어와요.';
+      $('btnJoin').disabled = true;
+    }
+    $('sJoin').addEventListener('submit', join);
+    $('btnShare').addEventListener('click', share);
+    $('btnBack').addEventListener('click', function () { show('sJoin'); });
+    $('btnStop').addEventListener('click', function () { stop('user'); });
+    setInterval(function () { if (st.sharing && st.since) $('liveTime').textContent = C.fmt(Date.now() - st.since); }, 1000);
+    window.addEventListener('pagehide', function () {
+      try { if (st.dc && st.dc.readyState === 'open') st.dc.send(JSON.stringify({ t: 'bye' })); } catch (_) {}
+    });
+    show('sJoin');
+    window.__student = st;
+  }
+  boot();
+})();

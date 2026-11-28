@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>화면첵! 좌석 화면</title>
+<meta name="theme-color" content="#0B1530">
+<link rel="icon" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Nanum+Gothic+Coding:wght@400;700&display=swap">
+<link rel="stylesheet" href="css/style.css?v=0.1.0">
+</head>
+<body>
+
+<div id="vLoad" class="center"><div class="win"><div class="title">■ 화면첵! Screen-Check</div><div class="body"><p>불러오는 중…</p></div></div></div>
+
+<div id="vLogin" class="center" hidden>
+  <div class="win">
+    <div class="title">■ 화면첵! Screen-Check <small>1 / 2</small></div>
+    <div class="body">
+      <h1>카운터 로그인</h1>
+      <p>선생님은 구글 계정으로 들어와요.<br>학생은 로그인 없이 반코드로 들어와요.</p>
+      <button id="btnLogin" class="btn y big" type="button">구글로 로그인</button>
+      <div id="loginMsg" class="msg" role="status"></div>
+      <div class="foot">학생은 <a href="./">여기로</a> 들어가요</div>
+    </div>
+  </div>
+</div>
+
+<div id="vSetup" class="center" hidden>
+  <div class="win">
+    <div class="title">■ 화면첵! Screen-Check <small>2 / 2</small></div>
+    <div class="body">
+      <p id="setupWho" class="mono"></p>
+      <h1>우리 반은 몇 석인가요?</h1>
+      <div class="stepper">
+        <button id="btnMinus" class="btn" type="button" aria-label="한 명 줄이기">−</button>
+        <input id="inCount" class="field mono" type="number" min="1" max="40" value="24" aria-label="학생 수">
+        <span>명</span>
+        <button id="btnPlus" class="btn" type="button" aria-label="한 명 늘리기">+</button>
+      </div>
+      <p>01번부터 좌석이 만들어져요. 학교 이름이나 학생 이름은 넣지 않아요.</p>
+      <button id="btnCreate" class="btn y big" type="button">좌석 만들고 반코드 받기</button>
+      <div id="setupMsg" class="msg" role="status"></div>
+    </div>
+  </div>
+</div>
+
+<div id="vMain" class="main" hidden>
+  <header class="top">
+    <div class="brand">■ 화면첵! <small>Screen-Check</small></div>
+    <div class="box">반코드 <b id="hCode" class="mono">----</b></div>
+    <div class="stat">사용 <b id="hOn">0</b> / <span id="hTotal">0</span>석</div>
+    <div class="sp"></div>
+    <div id="nav" class="nav" hidden>
+      <span id="navLabel" class="lbl mono"></span>
+      <button id="btnPrev" class="btn" type="button" aria-label="이전으로 넘기기">◀</button>
+      <button id="btnNext" class="btn" type="button" aria-label="다음으로 넘기기">▶</button>
+      <button id="btnAuto" class="btn" type="button" aria-label="자동 넘기기 바꾸기">자동 끔</button>
+    </div>
+    <div class="seg" role="group" aria-label="보기 방식">
+      <button class="btn" type="button" data-mode="one"><i>F1</i>1석</button>
+      <button class="btn" type="button" data-mode="four"><i>F2</i>4석</button>
+      <button class="btn" type="button" data-mode="all"><i>F3</i>전체</button>
+    </div>
+    <button id="btnCode" class="btn y" type="button">반코드 띄우기</button>
+    <button id="btnMenu" class="btn" type="button">메뉴</button>
+  </header>
+  <main id="stage" class="stage"></main>
+  <footer class="bot">
+    <span class="al">※ 알림</span><span id="notice">학생은 반코드와 번호를 넣고 들어와요.</span>
+    <span class="sp"></span>
+    <span class="tag g">사용중 <b id="fOn">0</b></span>
+    <span class="tag">빈자리 <b id="fOff">0</b></span>
+    <span class="mono">수업 <b id="fTime">00:00:00</b></span>
+  </footer>
+</div>
+
+<div id="ovCode" class="overlay" hidden>
+  <div class="ovhead"><div class="brand">■ 화면첵! 입장 안내</div><span>화면 공유하러 들어오세요</span><div class="sp"></div><button id="btnCodeClose" class="btn" type="button">좌석 화면으로</button></div>
+  <div class="codewrap">
+    <div class="codeleft">
+      <div class="k">1. 주소에 들어가서</div>
+      <div id="ovUrl" class="url"></div>
+      <div class="k">2. 반코드를 넣어요</div>
+      <div id="ovDigits" class="digitsrow mono"></div>
+    </div>
+    <div>
+      <div id="ovQr" class="qr" role="img" aria-label="입장 QR 코드"></div>
+      <div class="qrcap">카메라로 찍으면 반코드가 채워져요</div>
+    </div>
+  </div>
+  <div class="chips"><div>입장 <b id="ovOn">0</b> / <span id="ovTotal">0</span>석</div><div id="ovChips" class="c mono"></div></div>
+</div>
+
+<div id="ovMenu" class="overlay dim" hidden>
+  <div class="win">
+    <div class="title">■ 메뉴 <small id="menuWho"></small></div>
+    <div class="body">
+      <label for="inCount2">우리 반 인원</label>
+      <div class="stepper">
+        <button id="btnMinus2" class="btn" type="button" aria-label="한 명 줄이기">−</button>
+        <input id="inCount2" class="field mono" type="number" min="1" max="40">
+        <span>명</span>
+        <button id="btnPlus2" class="btn" type="button" aria-label="한 명 늘리기">+</button>
+      </div>
+      <button id="btnSaveCount" class="btn g" type="button">인원 저장</button>
+      <button id="btnNewCode" class="btn" type="button">새 반코드 받기</button>
+      <button id="btnLogout" class="btn" type="button">로그아웃</button>
+      <div id="menuMsg" class="msg" role="status"></div>
+      <button id="btnMenuClose" class="btn y" type="button">닫기</button>
+      <div class="foot mono" id="verLabel"></div>
+    </div>
+  </div>
+</div>
+
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-database-compat.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script src="js/config.js?v=0.1.0"></script>
+<script src="js/common.js?v=0.1.0"></script>
+<script src="js/backend.js?v=0.1.0"></script>
+<script src="js/teacher.js?v=0.1.0"></script>
+</body>
+</html>

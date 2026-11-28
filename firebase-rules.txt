@@ -1,0 +1,31 @@
+{
+  "rules": {
+    "teachers": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    },
+    "rooms": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (!data.exists() || data.child('owner').val() === auth.uid || data.child('created').val() < now - 86400000) && (!newData.exists() || newData.child('owner').val() === auth.uid)",
+        ".validate": "$code.matches(/^[0-9][0-9][0-9][0-9]$/) && newData.hasChildren(['owner', 'count', 'created'])",
+        "owner": { ".validate": "newData.isString()" },
+        "count": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 40" },
+        "created": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "$other": { ".validate": false }
+      }
+    },
+    "signal": {
+      "$code": {
+        ".read": "auth != null && root.child('rooms').child($code).child('owner').val() === auth.uid",
+        ".write": "auth != null && root.child('rooms').child($code).child('owner').val() === auth.uid",
+        "$seat": {
+          ".read": "auth != null && data.child('uid').val() === auth.uid",
+          ".write": "auth != null && root.child('rooms').child($code).exists() && $seat.matches(/^[0-9][0-9]?$/) && (!data.exists() || data.child('uid').val() === auth.uid || data.child('ts').val() < now - 30000) && (!newData.exists() || newData.child('uid').val() === auth.uid)"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<rect width="1024" height="1024" fill="#0E1A33"/>
+<g transform="translate(-679.8,63.5) scale(0.8544)">
+<polygon points="1190,850 1530,850 1600,930 1120,930" fill="#FFFFFF"/>
+<rect x="900" y="120" width="920" height="740" rx="44" fill="#FFFFFF"/>
+<rect x="956" y="176" width="808" height="548" rx="26" fill="#0E1A33"/>
+<circle cx="1716" cy="792" r="24" fill="#1FAF5A" stroke="#0E1A33" stroke-width="10"/>
+<rect x="986" y="206" width="232" height="232" fill="#FFFFFF"/>
+<rect x="986" y="206" width="232" height="60" fill="#1FAF5A"/>
+<rect x="1006" y="288" width="192" height="20" fill="#E8A33D"/>
+<rect x="1006" y="326" width="121" height="86" fill="#F6D9A8"/>
+<rect x="1244" y="206" width="232" height="232" fill="#FFFFFF"/>
+<rect x="1244" y="206" width="232" height="60" fill="#1FAF5A"/>
+<rect x="1264" y="288" width="192" height="20" fill="#6B5BD6"/>
+<rect x="1264" y="326" width="152" height="86" fill="#D9D2FB"/>
+<rect x="1502" y="206" width="232" height="232" fill="#FFFFFF"/>
+<rect x="1502" y="206" width="232" height="60" fill="#1FAF5A"/>
+<rect x="1522" y="288" width="192" height="20" fill="#1E8C78"/>
+<rect x="1522" y="326" width="113" height="86" fill="#CFE3D6"/>
+<rect x="986" y="464" width="232" height="232" fill="#FFFFFF"/>
+<rect x="986" y="464" width="232" height="60" fill="#1FAF5A"/>
+<rect x="1006" y="546" width="192" height="20" fill="#2F6FEB"/>
+<rect x="1006" y="584" width="144" height="86" fill="#DCE6FA"/>
+<rect x="1244" y="464" width="232" height="232" fill="#26324F"/>
+<rect x="1244" y="464" width="232" height="60" fill="#5A6478"/>
+<rect x="1502" y="464" width="232" height="232" fill="#FFFFFF"/>
+<rect x="1502" y="464" width="232" height="60" fill="#1FAF5A"/>
+<rect x="1522" y="546" width="192" height="20" fill="#6B5BD6"/>
+<rect x="1522" y="584" width="136" height="86" fill="#D9D2FB"/>
+<polyline points="1427.8,596.8 1560,740 1861.7,386.3" fill="none" stroke="#0E1A33" stroke-width="124" stroke-linejoin="miter"/>
+<polyline points="1440,610 1560,740 1850,400" fill="none" stroke="#FFD84A" stroke-width="88" stroke-linejoin="miter"/>
+</g></svg>
