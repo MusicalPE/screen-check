@@ -19,18 +19,17 @@
     $('liveSeat').textContent = C.pad2(st.seat) + '번 ' + (ok ? '사용중' : '연결 중');
     if (ok) { $('liveTitle').textContent = '선생님께 보여 주는 중'; $('liveDesc').textContent = '이 창은 그대로 두고 하던 공부를 이어 가요.'; }
     else if (kind === 'wait') { $('liveTitle').textContent = '선생님 화면을 기다리는 중'; $('liveDesc').textContent = '선생님 화면이 켜지면 바로 이어져요.'; }
+    else if (kind === 'nolink') { $('liveTitle').textContent = '선생님 기기와 길이 안 이어져요'; $('liveDesc').textContent = '선생님 기기와 같은 와이파이인지 확인해요. 계속 다시 해 보는 중이에요.'; }
     else if (kind === 're') { $('liveTitle').textContent = '다시 연결하는 중'; $('liveDesc').textContent = '와이파이가 잠깐 끊겼어요. 그대로 기다려요.'; }
     else { $('liveTitle').textContent = '연결하는 중'; $('liveDesc').textContent = '잠깐만 기다려요.'; }
   }
 
-  // 1. 입장
+  // 1. 반코드로 들어가기
   function join(e) {
-    e.preventDefault();
+    if (e) e.preventDefault();
     var code = $('inCode').value.replace(/\D/g, '');
-    var seat = parseInt($('inSeat').value, 10);
     var msg = $('joinMsg'); msg.className = 'msg';
     if (code.length !== 4) { msg.textContent = '반코드는 숫자 4개예요.'; return; }
-    if (!(seat >= 1)) { msg.textContent = '내 번호를 넣어 주세요.'; return; }
     msg.textContent = ''; $('btnJoin').disabled = true;
     B.goOnline();
     B.signInAnon().then(function (u) {
@@ -39,11 +38,10 @@
     }).then(function (room) {
       $('btnJoin').disabled = false;
       if (!room) { msg.textContent = '반코드를 다시 확인해요.'; return; }
-      if (seat > room.count) { msg.textContent = '번호는 1번부터 ' + room.count + '번까지예요.'; return; }
-      st.code = code; st.seat = seat; st.count = room.count;
-      try { sessionStorage.setItem('sc', JSON.stringify({ code: code, seat: seat })); } catch (_) {}
-      $('shareWho').textContent = C.pad2(seat) + '번 좌석 · 반코드 ' + code;
+      st.code = code; st.count = room.count;
+      $('shareWho').textContent = '반코드 ' + code;
       $('shareMsg').textContent = '';
+      buildSeats();
       show('sShare');
     }).catch(function () {
       $('btnJoin').disabled = false;
@@ -51,18 +49,33 @@
     });
   }
 
-  // 2. 화면 공유 시작
+  // 2. 내 번호 고르기. 번호를 누르면 바로 화면 공유 창이 뜬다.
+  function buildSeats() {
+    var g = $('seatGrid'), last = 0;
+    try { var sv = JSON.parse(sessionStorage.getItem('sc')); if (sv && sv.code === st.code) last = sv.seat; } catch (_) {}
+    while (g.firstChild) g.removeChild(g.firstChild);
+    for (var i = 1; i <= st.count; i++) (function (n) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn seatbtn' + (n === last ? ' y' : ''); b.dataset.seat = n;
+      b.textContent = C.pad2(n);
+      b.setAttribute('aria-label', n + '번');
+      b.addEventListener('click', function () { st.seat = n; share(); });
+      g.appendChild(b);
+    })(i);
+  }
   function share() {
     $('shareMsg').textContent = '';
     navigator.mediaDevices.getDisplayMedia({ video: { displaySurface: 'monitor', frameRate: { ideal: 15, max: 15 } }, audio: false })
       .then(function (stream) {
         st.stream = stream; st.track = stream.getVideoTracks()[0]; st.sharing = true; st.since = 0;
+        try { sessionStorage.setItem('sc', JSON.stringify({ code: st.code, seat: st.seat })); } catch (_) {}
         try { st.track.contentHint = 'detail'; } catch (_) {}
         st.track.addEventListener('ended', function () { stop('ended'); });
+        $('liveTime').textContent = '00:00:00';
         show('sLive'); setLive('new');
         connect();
       })
-      .catch(function () { $('shareMsg').textContent = '화면 공유가 취소됐어요. 다시 눌러 주세요.'; });
+      .catch(function () { $('shareMsg').textContent = '화면 공유가 취소됐어요. 내 번호를 다시 눌러 주세요.'; });
   }
 
   // 지금 연결을 떼어 낸다. delay를 주면 떼어 낸 그 연결만 조금 뒤에 닫는다(인사말이 갈 틈).
@@ -103,14 +116,14 @@
         clearTimeout(st.waitT); clearTimeout(st.discT);
         if (st.off) { st.off(); st.off = null; }
         if (!st.since) st.since = Date.now();
-        setLive('ok'); applyQ(st.q);
+        setLive('ok'); $('liveDiag').textContent = ''; applyQ(st.q);
         B.goOffline();
-      } else if (s === 'failed') { setLive('re'); reconnect(); }
+      } else if (s === 'failed') { setLive(st.since ? 're' : 'nolink'); reconnect(st.since ? 2000 : 6000); }
       else if (s === 'disconnected') {
         st.discT = setTimeout(function () { if (st.pc === pc && pc.connectionState !== 'connected') { setLive('re'); reconnect(100); } }, 5000);
       }
     };
-    var p = path();
+    var p = path(), gotAnswer = false, ansSdp = '';
     pc.createOffer().then(function (o) { return pc.setLocalDescription(o); })
       .then(function () { return C.iceDone(pc); })
       .then(function () {
@@ -120,10 +133,14 @@
           st.off = B.onValue(p, function (v) {
             if (st.pc !== pc || !v) return;
             if (v.reject) { stop(v.reject === 'taken' ? 'taken' : 'range'); return; }
-            if (v.answer && pc.signalingState === 'have-local-offer') pc.setRemoteDescription(v.answer).catch(C.noop);
+            if (v.answer && pc.signalingState === 'have-local-offer') { gotAnswer = true; ansSdp = v.answer.sdp; pc.setRemoteDescription(v.answer).catch(C.noop); }
           });
           st.waitT = setTimeout(function () {
-            if (st.pc === pc && pc.connectionState !== 'connected') { setLive('wait'); reconnect(15000); }
+            if (st.pc === pc && pc.connectionState !== 'connected') {
+              setLive(gotAnswer ? 'nolink' : 'wait');
+              $('liveDiag').textContent = '진단 ' + window.SC_VERSION + ' · 내 쪽 [' + C.candInfo(pc.localDescription && pc.localDescription.sdp) + '] · 선생님 쪽 ' + (gotAnswer ? '[' + C.candInfo(ansSdp) + ']' : '응답 없음');
+              reconnect(gotAnswer ? 6000 : 15000);
+            }
           }, 12000);
         });
       })
@@ -160,14 +177,15 @@
       B.goOnline();
       B.remove(p).catch(C.noop).then(function () { if (!st.sharing) B.goOffline(); });
     }
-    if (reason === 'kick' || reason === 'taken' || reason === 'range') {
+    if (reason === 'kick') {
       var m = $('joinMsg'); m.className = 'msg';
-      m.textContent = reason === 'kick' ? '선생님이 내보냈어요. 다시 들어오려면 번호를 넣어요.'
-        : reason === 'taken' ? '이미 들어온 번호예요. 내 번호를 다시 확인해요.'
-        : '없는 번호예요. 내 번호를 다시 확인해요.';
+      m.textContent = '선생님이 내보냈어요. 다시 들어오려면 반코드를 넣어요.';
       show('sJoin');
     } else {
-      $('shareMsg').textContent = '화면 공유를 멈췄어요. 다시 보여 주려면 단추를 눌러요.';
+      $('shareMsg').textContent = reason === 'taken' ? '이미 들어온 번호예요. 내 번호를 다시 눌러요.'
+        : reason === 'range' ? '없는 번호예요. 내 번호를 다시 눌러요.'
+        : '화면 공유를 멈췄어요. 다시 보여 주려면 내 번호를 눌러요.';
+      buildSeats();
       show('sShare');
     }
   }
@@ -176,15 +194,15 @@
     B.init();
     var q = new URLSearchParams(location.search).get('c');
     var saved = null; try { saved = JSON.parse(sessionStorage.getItem('sc')); } catch (_) {}
-    if (q && /^\d{4}$/.test(q)) $('inCode').value = q;
+    var auto = false;
+    if (q && /^\d{4}$/.test(q)) { $('inCode').value = q; auto = true; }
     else if (saved && saved.code) $('inCode').value = saved.code;
-    if (saved && saved.seat && (!q || q === saved.code)) $('inSeat').value = saved.seat;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+    var can = !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia);
+    if (!can) {
       $('joinMsg').textContent = '이 기기에서는 화면 공유가 안 돼요. 웨일북이나 노트북으로 들어와요.';
       $('btnJoin').disabled = true;
     }
     $('sJoin').addEventListener('submit', join);
-    $('btnShare').addEventListener('click', share);
     $('btnBack').addEventListener('click', function () { show('sJoin'); });
     $('btnStop').addEventListener('click', function () { stop('user'); });
     setInterval(function () { if (st.sharing && st.since) $('liveTime').textContent = C.fmt(Date.now() - st.since); }, 1000);
@@ -193,6 +211,7 @@
     });
     show('sJoin');
     window.__student = st;
+    if (auto && can) join();
   }
   boot();
 })();

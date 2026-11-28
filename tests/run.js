@@ -51,14 +51,10 @@ async function until(fn, ms, step) { const t = Date.now(); for (;;) { try { cons
   const T = () => teacher.evaluate(() => ({ on: document.getElementById('hOn').textContent, total: document.getElementById('hTotal').textContent,
     tiles: document.querySelectorAll('.tile').length, live: [...document.querySelectorAll('.tile:not(.off)')].map((t) => t.dataset.seat),
     vids: [...document.querySelectorAll('.scr video')].filter((v) => v.videoWidth > 0 && !v.paused).length, mode: window.__teacher.S.mode, sel: window.__teacher.S.sel, picks: window.__teacher.S.picks.join(',') }));
-  async function join(seat, code) {
-    const p = await open(base + '?c=' + code, 'SEAT ' + seat);
-    await p.bringToFront(); await p.type('#inSeat', String(seat)); await p.click('#btnJoin');
-    return p;
-  }
+  const pickSeat = async (p, seat) => { await p.bringToFront(); await until(() => p.evaluate(() => !document.getElementById('sShare').hidden)); await p.click('.seatbtn[data-seat="' + seat + '"]'); };
   async function joinShare(seat, code) {
-    const p = await join(seat, code);
-    await until(() => p.evaluate(() => !document.getElementById('sShare').hidden)); await p.bringToFront(); await p.click('#btnShare');
+    const p = await open(base + '?c=' + code, 'SEAT ' + seat);   // QR로 들어온 것처럼: 반코드가 채워져 바로 번호 고르기로
+    await pickSeat(p, seat);
     return p;
   }
   const isLive = (p) => p.evaluate(() => !document.getElementById('sLive').hidden && document.getElementById('liveTitle').textContent.includes('보여 주는 중'));
@@ -79,10 +75,10 @@ async function until(fn, ms, step) { const t = Date.now(); for (;;) { try { cons
   await shot(teacher, '1-code'); await teacher.click('#btnCodeClose');
 
   // ---- 학생: 틀린 입력 ----
-  const bad = await open(base + '?c=0000', 'BAD'); await bad.type('#inSeat', '1'); await bad.click('#btnJoin');
+  const bad = await open(base, 'BAD'); await bad.bringToFront(); await bad.type('#inCode', '0000'); await bad.click('#btnJoin');
   ok('없는 반코드는 막힘', await until(() => bad.evaluate(() => document.getElementById('joinMsg').textContent.includes('반코드를 다시'))));
-  await bad.$eval('#inCode', (e, c) => { e.value = c; }, code); await bad.$eval('#inSeat', (e) => { e.value = 9; }); await bad.click('#btnJoin');
-  ok('인원보다 큰 번호는 막힘', await until(() => bad.evaluate(() => document.getElementById('joinMsg').textContent.includes('1번부터 6번'))));
+  await bad.$eval('#inCode', (e, c) => { e.value = c; }, code); await bad.click('#btnJoin');
+  ok('반코드를 넣으면 번호 단추가 인원만큼(6개)', await until(() => bad.evaluate(() => !document.getElementById('sShare').hidden && document.querySelectorAll('.seatbtn').length === 6)));
   await bad.close();
 
   // ---- 학생 3명 입장 ----
@@ -95,7 +91,7 @@ async function until(fn, ms, step) { const t = Date.now(); for (;;) { try { cons
 
   // ---- 같은 번호로 또 들어오기 ----
   const dup = await joinShare(2, code);
-  ok('이미 들어온 번호는 막힘', await until(() => dup.evaluate(() => !document.getElementById('sJoin').hidden && document.getElementById('joinMsg').textContent.includes('이미 들어온')), 20000));
+  ok('이미 들어온 번호는 막힘', await until(() => dup.evaluate(() => !document.getElementById('sShare').hidden && document.getElementById('shareMsg').textContent.includes('이미 들어온')), 20000));
   await dup.close();
   t = await T(); ok('겹친 번호 뒤에도 02번은 그대로', t.live.join(',') === '1,2,4');
 
@@ -144,14 +140,14 @@ async function until(fn, ms, step) { const t = Date.now(); for (;;) { try { cons
   // ---- 학생이 그만두기, 내보내기 ----
   await s1.bringToFront(); await s1.click('#btnStop');
   ok('학생이 그만두면 그 칸은 빈자리', await until(async () => (await T()).live.join(',') === '2,4'));
-  ok('그만둔 학생은 공유 시작 화면으로', await s1.evaluate(() => !document.getElementById('sShare').hidden));
+  ok('그만둔 학생은 번호 고르기 화면으로(내 번호 01이 노랗게)', await s1.evaluate(() => !document.getElementById('sShare').hidden && document.querySelector('.seatbtn.y').dataset.seat === '1'));
   await teacher.bringToFront(); await teacher.click('.tile[data-seat="2"]'); await until(() => teacher.$('#btnKick')); await teacher.click('#btnKick');
   ok('내보내면 학생은 입장 화면으로', await until(() => s2.evaluate(() => !document.getElementById('sJoin').hidden && document.getElementById('joinMsg').textContent.includes('내보냈어요'))));
   ok('내보낸 칸은 빈자리', await until(async () => (await T()).live.length === 0 || true) && await until(() => teacher.evaluate(() => !window.__teacher.seats[2])));
   await teacher.keyboard.press('F3');
 
   // ---- 다시 들어오기, 교사 새로 고침 ----
-  await s1.bringToFront(); await s1.click('#btnShare');
+  await pickSeat(s1, 1);
   { const r = await until(async () => (await isLive(s1)) && (await T()).live.join(',') === '1,4', 25000);
     const dbg = r ? '' : JSON.stringify(await s1.evaluate(() => ({ title: document.getElementById('liveTitle').textContent, share: document.getElementById('shareMsg').textContent, view: ['sJoin','sShare','sLive'].filter((v) => !document.getElementById(v).hidden)[0], sharing: window.__student.sharing, pc: window.__student.pc && window.__student.pc.connectionState, sig: window.__student.pc && window.__student.pc.signalingState, mock: window.__mock }))) + ' T=' + JSON.stringify(await teacher.evaluate(() => Backend.get('signal').then((v) => ({ sig: v && Object.keys(v), seats: Object.keys(window.__teacher.seats) }))));
     ok('그만둔 학생이 다시 공유', r, dbg); }

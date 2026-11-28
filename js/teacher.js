@@ -5,7 +5,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var COLORS = [['검정', '#111111'], ['노랑', '#FFD400'], ['초록', '#1FAF5A'], ['파랑', '#2F6FEB'], ['빨강', '#FF3B30']];
   var S = { user: null, code: null, count: 24, mode: 'all', sel: 1, picks: [1, 2, 3, 4], auto: 0, autoC: 0,
-            pen: false, color: '#FF3B30', hl: false, strokes: [], strokesSeat: 0, drawing: false, t0: Date.now(), confirmNew: false };
+            note: '', noteT: null, pen: false, color: '#FF3B30', hl: false, strokes: [], strokesSeat: 0, drawing: false, t0: Date.now(), confirmNew: false };
   var seats = {};      // 번호 -> { pc, dc, stream, uid, since, connected }
   var videos = {};     // 번호 -> <video>
   var handled = {};
@@ -114,12 +114,12 @@
           B.remove(path).catch(C.noop);
           render(); sendQ(seat);
         }
-      } else if (st === 'failed' || st === 'closed') { drop(seat); }
+      } else if (st === 'failed' || st === 'closed') { if (!s.connected && st === 'failed') warn(seat); drop(seat); }
       else if (st === 'disconnected') {
         s.dt = setTimeout(function () { if (seats[seat] === s && pc.connectionState !== 'connected') drop(seat); }, 8000);
       }
     };
-    setTimeout(function () { if (seats[seat] === s && !s.connected) drop(seat); }, 25000);
+    setTimeout(function () { if (seats[seat] === s && !s.connected) { warn(seat); drop(seat); } }, 25000);
     pc.setRemoteDescription(v.offer)
       .then(function () { return pc.createAnswer(); })
       .then(function (a) { return pc.setLocalDescription(a); })
@@ -129,6 +129,13 @@
         return B.update(path, { answer: { type: pc.localDescription.type, sdp: pc.localDescription.sdp } });
       })
       .catch(function () { if (seats[seat] === s) drop(seat); });
+  }
+  function warn(seat) {
+    var s = seats[seat], d = '';
+    try { d = ' (진단: 학생 쪽 [' + C.candInfo(s.pc.remoteDescription && s.pc.remoteDescription.sdp) + '] · 내 쪽 [' + C.candInfo(s.pc.localDescription && s.pc.localDescription.sdp) + '])'; } catch (_) {}
+    S.note = C.pad2(seat) + '번이 들어오려 했지만 길이 안 이어졌어요.' + d;
+    clearTimeout(S.noteT);
+    S.noteT = setTimeout(function () { S.note = ''; render(); }, 40000);
   }
   function drop(seat, silent) {
     var s = seats[seat]; if (!s) return;
@@ -358,7 +365,8 @@
     var ab = $('btnAuto');
     ab.textContent = S.auto ? '자동 ' + S.auto + '초' : '자동 끔';
     ab.classList.toggle('g', !!S.auto);
-    $('notice').textContent = on.length ? '화면 공유 중에는 공유 창을 닫지 마세요.' : '학생은 반코드와 번호를 넣고 들어와요. [반코드 띄우기]를 눌러 보여 주세요.';
+    $('notice').className = S.note ? 'warn' : '';
+    $('notice').textContent = S.note ? S.note : on.length ? '화면 공유 중에는 공유 창을 닫지 마세요.' : '학생은 반코드와 번호를 넣고 들어와요. [반코드 띄우기]를 눌러 보여 주세요.';
     var stage = $('stage');
     while (stage.firstChild) stage.removeChild(stage.firstChild);
     if (S.mode === 'all') viewAll(stage); else if (S.mode === 'four') viewFour(stage); else viewOne(stage);

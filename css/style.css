@@ -192,3 +192,9 @@ button { font: inherit; color: inherit; }
   .chips { flex-wrap: wrap; gap: 8px; padding: 8px; font-size: 13px; }
   .chip { width: 32px; height: 28px; font-size: 12px; }
 }
+
+.bot #notice.warn { display: inline !important; color: #FFB3AE; font-weight: 700; }
+
+/* 학생: 번호 고르기 */
+.seatgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.seatbtn { min-height: 56px; padding: 0; font-size: 22px; }
