@@ -126,6 +126,9 @@ async function until(fn, ms, step) { const t = Date.now(); for (;;) { try { cons
   await teacher.click('#btnFlag');
   ok('주의 표시를 누르면 목록의 01번이 빨갛게', await teacher.evaluate(() => document.querySelector('.row[data-seat="1"]').classList.contains('flag') && document.getElementById('btnFlag').textContent === '주의 풀기'));
 
+  await teacher.click('#btnHome');
+  ok('왼쪽 위 제목(로고)을 누르면 전체 보기로', await until(async () => (await T()).mode === 'all') && await teacher.evaluate(() => document.querySelector('#btnHome img.logo').naturalWidth > 0));
+
   // ---- 4석 보기 ----
   await teacher.keyboard.press('F2');
   ok('F2로 4석 보기(01~04)', await until(async () => { t = await T(); return t.mode === 'four' && t.picks === '1,2,3,4' && t.tiles === 4 && t.vids === 3; }), JSON.stringify(t));

@@ -277,3 +277,10 @@ body { background: #0B1530 linear-gradient(#0E1A3B, #080F24) fixed; }
 .list { padding: 0 6px 4px 0; gap: 7px; }
 .livebar { box-shadow: inset 0 2px 0 rgba(255,255,255,.3), inset 0 -2px 0 rgba(0,0,0,.25); }
 @media (max-width: 700px) { .grid { gap: 8px; } .tile { box-shadow: 2px 3px 0 rgba(0,0,0,.5); padding: 3px; } }
+
+/* 제목 단추와 로고 */
+button.brand { display: flex; align-items: center; gap: 8px; padding: 0 6px 0 0; background: none; border: 0; cursor: pointer; font-weight: 900; color: var(--yellow); }
+button.brand:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+button.brand:active { transform: translate(1px, 2px); }
+.logo { width: 48px; height: 48px; display: block; border: 2px solid; border-color: #7386C4 #070D20 #070D20 #7386C4; box-shadow: 2px 3px 0 rgba(0,0,0,.5); }
+@media (max-width: 700px) { .logo { width: 36px; height: 36px; } }

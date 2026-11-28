@@ -519,6 +519,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.seg .btn'), function (b) {
       b.addEventListener('click', function () { S.mode = b.dataset.mode; S.autoC = 0; render(); });
     });
+    $('btnHome').addEventListener('click', function () { $('ovCode').hidden = true; $('ovMenu').hidden = true; $('ovSend').hidden = true; S.mode = 'all'; S.autoC = 0; render(); });
     $('btnPrev').addEventListener('click', function () { S.autoC = 0; step(-1); });
     $('btnNext').addEventListener('click', function () { S.autoC = 0; step(1); });
     $('btnAuto').addEventListener('click', function () { S.auto = (S.auto + 1) % 4; S.autoC = 0; render(); });
