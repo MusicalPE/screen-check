@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Nanum+Gothic+Coding:wght@400;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=0.5.0">
+<link rel="stylesheet" href="css/style.css?v=0.5.1">
 </head>
 <body>
 
@@ -17,7 +17,7 @@
 
 <div id="vLogin" class="center" hidden>
   <div class="win">
-    <div class="title">■ 화면첵! Screen-Check <small>1 / 2</small></div>
+    <div class="title">■ 화면첵! Screen-Check <span class="beta">베타</span> <small>1 / 2</small></div>
     <div class="body">
       <h1>카운터 로그인</h1>
       <p>선생님은 구글 계정으로 들어와요.<br>학생은 로그인 없이 반코드로 들어와요.</p>
@@ -49,7 +49,7 @@
 
 <div id="vMain" class="main" hidden>
   <header class="top">
-    <button id="btnHome" class="brand" type="button" aria-label="화면첵! 전체 보기로 가기"><img class="logo" src="icons/icon-192.png" alt="">화면첵! <small>Screen-Check</small></button>
+    <button id="btnHome" class="brand" type="button" aria-label="화면첵! 전체 보기로 가기"><img class="logo" src="icons/icon-192.png" alt="">화면첵! <small>Screen-Check</small><span class="beta">베타</span></button>
     <div class="box">반코드 <b id="hCode" class="mono">----</b></div>
     <div class="stat">사용 <b id="hOn">0</b> / <span id="hTotal">0</span>석</div>
     <div class="sp"></div>
@@ -136,9 +136,9 @@
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-database-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="js/config.js?v=0.5.0"></script>
-<script src="js/common.js?v=0.5.0"></script>
-<script src="js/backend.js?v=0.5.0"></script>
-<script src="js/teacher.js?v=0.5.0"></script>
+<script src="js/config.js?v=0.5.1"></script>
+<script src="js/common.js?v=0.5.1"></script>
+<script src="js/backend.js?v=0.5.1"></script>
+<script src="js/teacher.js?v=0.5.1"></script>
 </body>
 </html>

@@ -284,3 +284,6 @@ button.brand:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 button.brand:active { transform: translate(1px, 2px); }
 .logo { width: 48px; height: 48px; display: block; border: 2px solid; border-color: #7386C4 #070D20 #070D20 #7386C4; box-shadow: 2px 3px 0 rgba(0,0,0,.5); }
 @media (max-width: 700px) { .logo { width: 36px; height: 36px; } }
+
+/* 베타 표시 */
+.beta { display: inline-block; margin-left: 6px; padding: 1px 7px; font-size: 12px; font-weight: 900; line-height: 1.5; color: #0B1530; background: var(--digits); border: 2px solid; border-color: #C9FFDA #1B7A3E #1B7A3E #C9FFDA; text-shadow: none; white-space: nowrap; }

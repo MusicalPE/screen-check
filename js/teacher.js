@@ -434,7 +434,7 @@
   function openMenu() {
     $('inCount2').value = S.count; $('menuMsg').textContent = ''; $('menuMsg').className = 'msg';
     S.confirmNew = false; $('btnNewCode').textContent = '새 반코드 받기';
-    $('verLabel').textContent = '화면첵! ' + window.SC_VERSION + ' · 음악적체육인';
+    $('verLabel').textContent = '화면첵! ' + window.SC_VERSION + ' 베타 · 음악적체육인';
     $('ovMenu').hidden = false;
   }
   function saveCount() {
