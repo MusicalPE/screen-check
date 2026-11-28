@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Nanum+Gothic+Coding:wght@400;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=0.3.0">
+<link rel="stylesheet" href="css/style.css?v=0.4.0">
 </head>
 <body>
 
@@ -64,6 +64,7 @@
       <button class="btn" type="button" data-mode="four"><i>F2</i>4석</button>
       <button class="btn" type="button" data-mode="all"><i>F3</i>전체</button>
     </div>
+    <button id="btnSend" class="btn" type="button">페이지 보내기</button>
     <button id="btnCode" class="btn y" type="button">반코드 띄우기</button>
     <button id="btnMenu" class="btn" type="button">메뉴</button>
   </header>
@@ -94,6 +95,22 @@
   <div class="chips"><div>입장 <b id="ovOn">0</b> / <span id="ovTotal">0</span>석</div><div id="ovChips" class="c mono"></div></div>
 </div>
 
+<div id="ovSend" class="overlay dim" hidden>
+  <div class="win">
+    <div class="title">■ 페이지 보내기</div>
+    <div class="body">
+      <label for="inUrl">학생에게 띄울 주소
+        <input id="inUrl" class="field url" type="url" inputmode="url" placeholder="예) www.example.com" autocomplete="off">
+      </label>
+      <p>보내면 학생 기기에 새 탭으로 열려요. 처음에는 학생이 팝업 허용이나 '페이지 열기' 단추를 한 번 눌러야 할 수 있어요.</p>
+      <button id="btnSendAll" class="btn y big" type="button">모두에게 보내기</button>
+      <button id="btnSendOne" class="btn" type="button" hidden></button>
+      <div id="sendMsg" class="msg" role="status"></div>
+      <button id="btnSendClose" class="btn" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div id="ovMenu" class="overlay dim" hidden>
   <div class="win">
     <div class="title">■ 메뉴 <small id="menuWho"></small></div>
@@ -119,9 +136,9 @@
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-database-compat.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="js/config.js?v=0.3.0"></script>
-<script src="js/common.js?v=0.3.0"></script>
-<script src="js/backend.js?v=0.3.0"></script>
-<script src="js/teacher.js?v=0.3.0"></script>
+<script src="js/config.js?v=0.4.0"></script>
+<script src="js/common.js?v=0.4.0"></script>
+<script src="js/backend.js?v=0.4.0"></script>
+<script src="js/teacher.js?v=0.4.0"></script>
 </body>
 </html>

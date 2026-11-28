@@ -5,7 +5,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var COLORS = [['검정', '#111111'], ['노랑', '#FFD400'], ['초록', '#1FAF5A'], ['파랑', '#2F6FEB'], ['빨강', '#FF3B30']];
   var S = { user: null, code: null, count: 24, mode: 'all', sel: 1, picks: [1, 2, 3, 4], auto: 0, autoC: 0,
-            note: '', noteT: null, pen: false, color: '#FF3B30', hl: false, strokes: [], strokesSeat: 0, drawing: false, t0: Date.now(), confirmNew: false };
+            note: '', noteT: null, flags: {}, liveSig: null, sent: { ok: 0, blocked: 0 }, pen: false, color: '#FF3B30', hl: false, strokes: [], strokesSeat: 0, drawing: false, t0: Date.now(), confirmNew: false };
   var seats = {};      // 번호 -> { pc, dc, stream, uid, since, connected }
   var videos = {};     // 번호 -> <video>
   var handled = {};
@@ -21,6 +21,8 @@
     ['vLoad', 'vLogin', 'vSetup', 'vMain'].forEach(function (v) { $(v).hidden = v !== id; });
   }
   function isOn(n) { return !!(seats[n] && seats[n].connected); }
+  function isFlag(n) { return isOn(n) && !!S.flags[n]; }
+  function toggleFlag(n) { if (!isOn(n)) return; if (S.flags[n]) delete S.flags[n]; else S.flags[n] = true; render(); }
   function onList() {
     var a = []; for (var i = 1; i <= S.count; i++) if (isOn(i)) a.push(i); return a;
   }
@@ -61,6 +63,7 @@
     closeAll();
     S.code = code; S.count = count; S.mode = 'all'; S.sel = 1; S.t0 = Date.now();
     S.picks = [1, 2, 3, 4].filter(function (n) { return n <= count; });
+    S.flags = {}; S.liveSig = null;
     handled = {};
     if (offSignal) offSignal();
     offSignal = B.onValue('signal/' + code, onSignal);
@@ -101,7 +104,10 @@
       s.dc = e.channel;
       s.dc.onopen = function () { sendQ(seat); };
       s.dc.onmessage = function (m) {
-        try { if (JSON.parse(m.data).t === 'bye' && seats[seat] === s) drop(seat); } catch (_) {}
+        var d; try { d = JSON.parse(m.data); } catch (_) { return; }
+        if (seats[seat] !== s) return;
+        if (d.t === 'bye') drop(seat);
+        else if (d.t === 'opened') { if (d.ok) S.sent.ok++; else S.sent.blocked++; showSent(); }
       };
     };
     pc.onconnectionstatechange = function () {
@@ -189,7 +195,7 @@
     var on = isOn(seat);
     var st = h('div', 'strip mono');
     st.appendChild(h('span', null, C.pad2(seat)));
-    st.appendChild(h('span', null, on ? '사용중' : '빈자리'));
+    st.appendChild(h('span', null, isFlag(seat) ? '주의' : on ? '사용중' : '빈자리'));
     var tm = h('span', 'tm', on ? C.fmt(Date.now() - seats[seat].since) : '');
     if (on) tm.dataset.since = seats[seat].since;
     st.appendChild(tm);
@@ -203,12 +209,13 @@
   }
   function tile(seat) {
     var on = isOn(seat);
-    var el = h('button', 'tile' + (on ? '' : ' off'));
+    var el = h('button', 'tile' + (on ? '' : ' off') + (isFlag(seat) ? ' flag' : ''));
     el.type = 'button'; el.dataset.seat = seat;
     el.setAttribute('aria-label', seat + '번 좌석 ' + (on ? '크게 보기' : '빈자리'));
     el.appendChild(strip(seat));
     el.appendChild(screenBox(seat));
     el.addEventListener('click', function () { if (isOn(seat)) { S.mode = 'one'; S.sel = seat; render(); } });
+    el.addEventListener('contextmenu', function (e) { e.preventDefault(); toggleFlag(seat); });
     return el;
   }
   function gridShape(n) {
@@ -223,10 +230,10 @@
     for (var i = 1; i <= S.count; i++) (function (n) {
       var on = isOn(n);
       var picked = kind === 'four' ? S.picks.indexOf(n) >= 0 : n === S.sel;
-      var r = h('button', 'row mono' + (picked ? ' on' : on ? '' : ' off'));
+      var r = h('button', 'row mono' + (picked ? ' on' : on ? '' : ' off') + (isFlag(n) ? ' flag' : ''));
       r.type = 'button'; r.dataset.seat = n; r.setAttribute('aria-pressed', picked ? 'true' : 'false');
       r.appendChild(h('b', null, C.pad2(n) + '번'));
-      r.appendChild(h('span', null, picked ? '보는 중' : on ? '사용중' : '빈자리'));
+      r.appendChild(h('span', null, isFlag(n) ? '주의' : picked ? '보는 중' : on ? '사용중' : '빈자리'));
       r.addEventListener('click', function () {
         if (kind === 'four') { if (!picked) { S.picks = S.picks.slice(S.picks.length >= 4 ? 1 : 0).concat([n]); render(); } }
         else { S.sel = n; render(); }
@@ -263,6 +270,7 @@
     bar.appendChild(h('span', on ? 'live' : '', on ? '● 실시간' : '빈자리'));
     if (on) { var tm = h('span', 'tm', '사용 ' + C.fmt(Date.now() - seats[seat].since)); tm.dataset.since = seats[seat].since; tm.dataset.pre = '사용 '; bar.appendChild(tm); }
     bar.appendChild(h('span', 'sp'));
+    if (on) { var fb = h('button', 'btn' + (isFlag(seat) ? ' r' : ''), isFlag(seat) ? '주의 풀기' : '주의 표시'); fb.type = 'button'; fb.id = 'btnFlag'; fb.setAttribute('aria-pressed', isFlag(seat) ? 'true' : 'false'); fb.addEventListener('click', function () { toggleFlag(seat); }); bar.appendChild(fb); }
     if (on) { var kb = h('button', 'btn', '내보내기'); kb.type = 'button'; kb.id = 'btnKick'; kb.addEventListener('click', function () { kick(seat); }); bar.appendChild(kb); }
     big.appendChild(bar);
 
@@ -352,6 +360,12 @@
     $('hOn').textContent = on.length; $('hTotal').textContent = S.count;
     $('fOn').textContent = on.length; $('fOff').textContent = S.count - on.length;
     if (S.sel > S.count) S.sel = 1;
+    var sig = on.join(',');
+    if (sig !== S.liveSig) {
+      S.liveSig = sig;
+      var lv = {}; on.forEach(function (n) { lv[n] = true; });
+      (on.length ? B.set('live/' + S.code, lv) : B.remove('live/' + S.code)).catch(C.noop);
+    }
     S.picks = S.picks.filter(function (n) { return n <= S.count; });
     if (!S.picks.length) S.picks = [1];
     Array.prototype.forEach.call(document.querySelectorAll('.seg .btn'), function (b) {
@@ -399,7 +413,7 @@
       e.textContent = (e.dataset.pre || '') + C.fmt(now - Number(e.dataset.since));
     });
     $('fTime').textContent = C.fmt(now - S.t0);
-    if (S.code && S.auto && S.mode !== 'all' && !S.pen && $('ovCode').hidden && $('ovMenu').hidden) {
+    if (S.code && S.auto && S.mode !== 'all' && !S.pen && $('ovCode').hidden && $('ovMenu').hidden && $('ovSend').hidden) {
       if (++S.autoC >= S.auto) { S.autoC = 0; step(1); }
     }
   }
@@ -437,12 +451,47 @@
     var old = S.code, count = S.count;
     Object.keys(seats).forEach(function (k) { kick(parseInt(k, 10)); });
     if (offSignal) { offSignal(); offSignal = null; }
+    B.remove('live/' + old).catch(C.noop);
     B.remove('signal/' + old).catch(C.noop)
       .then(function () { return B.remove('rooms/' + old).catch(C.noop); })
       .then(function () { return createRoom(count, $('menuMsg')); })
       .then(function () { $('ovMenu').hidden = true; })
       .catch(C.noop);
   }
+  // ---------- 페이지 보내기 ----------
+  function cleanUrl(v) {
+    v = String(v || '').trim();
+    if (!v) return '';
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(v)) v = 'https://' + v;
+    try { var u = new URL(v); return (u.protocol === 'http:' || u.protocol === 'https:') && u.hostname.indexOf('.') > 0 ? u.href : ''; } catch (_) { return ''; }
+  }
+  function openSend() {
+    try { if (!$('inUrl').value) $('inUrl').value = localStorage.getItem('scUrl') || ''; } catch (_) {}
+    $('sendMsg').textContent = ''; $('sendMsg').className = 'msg';
+    $('btnSendAll').textContent = '모두에게 보내기 (' + onList().length + '명)';
+    var one = S.mode === 'one' && isOn(S.sel);
+    $('btnSendOne').hidden = !one;
+    if (one) $('btnSendOne').textContent = C.pad2(S.sel) + '번에게만 보내기';
+    $('ovSend').hidden = false;
+  }
+  function showSent() {
+    var m = $('sendMsg'); m.className = 'msg ok';
+    m.textContent = S.sent.ok + '명에게 열렸어요.' + (S.sent.blocked ? ' ' + S.sent.blocked + '명은 팝업이 막혀서 [페이지 열기] 단추를 눌러야 해요.' : '');
+  }
+  function sendPage(list) {
+    var url = cleanUrl($('inUrl').value), m = $('sendMsg');
+    if (!url) { m.className = 'msg'; m.textContent = '주소를 다시 확인해 주세요.'; return; }
+    try { localStorage.setItem('scUrl', url); } catch (_) {}
+    S.sent = { ok: 0, blocked: 0 };
+    var n = 0;
+    list.forEach(function (seat) {
+      var s = seats[seat];
+      try { if (s && s.dc && s.dc.readyState === 'open') { s.dc.send(JSON.stringify({ t: 'open', url: url })); n++; } } catch (_) {}
+    });
+    m.className = n ? 'msg ok' : 'msg';
+    m.textContent = n ? n + '명에게 보냈어요.' : '들어온 학생이 없어요.';
+  }
+
   function bindStepper(minus, plus, input) {
     $(minus).addEventListener('click', function () { $(input).value = clampCount(Number($(input).value) - 1); });
     $(plus).addEventListener('click', function () { $(input).value = clampCount(Number($(input).value) + 1); });
@@ -475,6 +524,11 @@
     $('btnAuto').addEventListener('click', function () { S.auto = (S.auto + 1) % 4; S.autoC = 0; render(); });
     $('btnCode').addEventListener('click', function () { $('ovCode').hidden = false; renderCode(); });
     $('btnCodeClose').addEventListener('click', function () { $('ovCode').hidden = true; });
+    $('btnSend').addEventListener('click', openSend);
+    $('btnSendClose').addEventListener('click', function () { $('ovSend').hidden = true; });
+    $('btnSendAll').addEventListener('click', function () { sendPage(onList()); });
+    $('btnSendOne').addEventListener('click', function () { sendPage([S.sel]); });
+    $('inUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sendPage(onList()); } });
     $('btnMenu').addEventListener('click', openMenu);
     $('btnMenuClose').addEventListener('click', function () { $('ovMenu').hidden = true; });
     $('btnSaveCount').addEventListener('click', saveCount);
@@ -486,7 +540,7 @@
       if (tag === 'INPUT') return;
       var m = e.key === 'F1' ? 'one' : e.key === 'F2' ? 'four' : e.key === 'F3' ? 'all' : null;
       if (m) { e.preventDefault(); S.mode = m; S.autoC = 0; render(); return; }
-      if (e.key === 'Escape') { $('ovCode').hidden = true; $('ovMenu').hidden = true; return; }
+      if (e.key === 'Escape') { $('ovCode').hidden = true; $('ovMenu').hidden = true; $('ovSend').hidden = true; return; }
       if (S.mode !== 'all' && !S.pen) {
         if (e.key === 'ArrowLeft') { S.autoC = 0; step(-1); } else if (e.key === 'ArrowRight') { S.autoC = 0; step(1); }
       }

@@ -1,5 +1,5 @@
 // 화면첵! Screen-Check 설정
-window.SC_VERSION = '0.3.0';
+window.SC_VERSION = '0.4.0';
 window.SC_CONFIG = {
   apiKey: "AIzaSyCI0Ec8Q5qmXeSG7hNz8aiBpeTC6nkqqwo",
   authDomain: "scr-check.firebaseapp.com",

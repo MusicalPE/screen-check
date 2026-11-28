@@ -198,3 +198,15 @@ button { font: inherit; color: inherit; }
 /* 학생: 번호 고르기 */
 .seatgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
 .seatbtn { min-height: 56px; padding: 0; font-size: 22px; }
+
+/* 주의 표시 */
+.tile.flag { border-color: #FF8A80 #7A1B14 #7A1B14 #FF8A80; background: #5A1712; }
+.tile.flag .strip { background: #D92D20; }
+.row.flag { background: #B42318; color: #fff; border-color: #FF8A80 #5A1712 #5A1712 #FF8A80; }
+/* 번호 고르기에서 이미 들어온 번호 */
+.seatbtn.taken { background: #2A3350; color: #77839C; border-color: #2A3350; opacity: 1; text-decoration: line-through; }
+/* 페이지 보내기 */
+a.btn { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.field.url { height: 56px; font-size: 18px; text-align: left; padding: 0 12px; color: var(--ink); font-family: inherit; font-weight: 500; }
+.openbox { display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--black); border: 3px solid var(--yellow); }
+.openbox p { color: #fff; }

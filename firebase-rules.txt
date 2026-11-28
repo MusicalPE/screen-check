@@ -17,6 +17,12 @@
         "$other": { ".validate": false }
       }
     },
+    "live": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && root.child('rooms').child($code).child('owner').val() === auth.uid"
+      }
+    },
     "signal": {
       "$code": {
         ".read": "auth != null && root.child('rooms').child($code).child('owner').val() === auth.uid",

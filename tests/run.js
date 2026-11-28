@@ -37,6 +37,8 @@ async function until(fn, ms, step) { const t = Date.now(); for (;;) { try { cons
     page.on('pageerror', (e) => errors.push(label + ': ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/favicon|ERR_/.test(m.text())) errors.push(label + ' console: ' + m.text()); });
     await page.evaluateOnNewDocument((label) => {
+      window.__opened = [];
+      window.open = (u) => { window.__opened.push(u); return label === 'SEAT 4' ? null : {}; };   // 4번 학생은 팝업이 막힌 것으로
       navigator.mediaDevices.getDisplayMedia = async () => {
         const c = document.createElement('canvas'); c.width = 1280; c.height = 800; const x = c.getContext('2d'); let n = 0;
         const draw = () => { x.fillStyle = '#fff'; x.fillRect(0, 0, 1280, 800); x.fillStyle = '#2F6FEB'; x.fillRect(0, 0, 1280, 90);
@@ -51,7 +53,7 @@ async function until(fn, ms, step) { const t = Date.now(); for (;;) { try { cons
   const T = () => teacher.evaluate(() => ({ on: document.getElementById('hOn').textContent, total: document.getElementById('hTotal').textContent,
     tiles: document.querySelectorAll('.tile').length, live: [...document.querySelectorAll('.tile:not(.off)')].map((t) => t.dataset.seat),
     vids: [...document.querySelectorAll('.scr video')].filter((v) => v.videoWidth > 0 && !v.paused).length, mode: window.__teacher.S.mode, sel: window.__teacher.S.sel, picks: window.__teacher.S.picks.join(',') }));
-  const pickSeat = async (p, seat) => { await p.bringToFront(); await until(() => p.evaluate(() => !document.getElementById('sShare').hidden)); await p.click('.seatbtn[data-seat="' + seat + '"]'); };
+  const pickSeat = async (p, seat) => { await p.bringToFront(); await until(() => p.evaluate((n) => { const b = document.querySelector('.seatbtn[data-seat="' + n + '"]'); return !document.getElementById('sShare').hidden && b && !b.disabled; }, seat)); await p.click('.seatbtn[data-seat="' + seat + '"]'); };
   async function joinShare(seat, code) {
     const p = await open(base + '?c=' + code, 'SEAT ' + seat);   // QR로 들어온 것처럼: 반코드가 채워져 바로 번호 고르기로
     await pickSeat(p, seat);
@@ -90,8 +92,11 @@ async function until(fn, ms, step) { const t = Date.now(); for (;;) { try { cons
   await teacher.bringToFront(); await shot(teacher, '2-all');
 
   // ---- 같은 번호로 또 들어오기 ----
-  const dup = await joinShare(2, code);
-  ok('이미 들어온 번호는 막힘', await until(() => dup.evaluate(() => !document.getElementById('sShare').hidden && document.getElementById('shareMsg').textContent.includes('이미 들어온')), 20000));
+  const dup = await open(base + '?c=' + code, 'DUP');
+  ok('번호 고르기에서 들어온 번호(01·02·04)는 못 누름', await until(() => dup.evaluate(() => [...document.querySelectorAll('.seatbtn')].filter((b) => b.disabled && b.classList.contains('taken')).map((b) => b.dataset.seat).join(',') === '1,2,4')));
+  await dup.bringToFront();
+  await dup.$eval('.seatbtn[data-seat="2"]', (b) => { b.disabled = false; }); await dup.click('.seatbtn[data-seat="2"]');
+  ok('막힌 번호를 억지로 눌러도 선생님 쪽에서 막음', await until(() => dup.evaluate(() => !document.getElementById('sShare').hidden && document.getElementById('shareMsg').textContent.includes('이미 들어온')), 20000));
   await dup.close();
   t = await T(); ok('겹친 번호 뒤에도 02번은 그대로', t.live.join(',') === '1,2,4');
 
@@ -118,6 +123,8 @@ async function until(fn, ms, step) { const t = Date.now(); for (;;) { try { cons
   ok('▶ 는 빈자리를 건너 04번으로', (await T()).sel === 4);
   await teacher.click('#btnNext');
   ok('마지막 다음은 01번으로', (await T()).sel === 1);
+  await teacher.click('#btnFlag');
+  ok('주의 표시를 누르면 목록의 01번이 빨갛게', await teacher.evaluate(() => document.querySelector('.row[data-seat="1"]').classList.contains('flag') && document.getElementById('btnFlag').textContent === '주의 풀기'));
 
   // ---- 4석 보기 ----
   await teacher.keyboard.press('F2');
@@ -136,11 +143,24 @@ async function until(fn, ms, step) { const t = Date.now(); for (;;) { try { cons
   await teacher.keyboard.press('F3');
   ok('F3으로 전체 보기', await until(async () => { t = await T(); return t.mode === 'all' && t.tiles === 6 && t.vids === 3; }), JSON.stringify(t));
   ok('전체 보기에서는 모두 낮은 화질', await until(async () => (await s2.evaluate(() => window.__student.q)) === 'low'));
+  ok('전체 보기에서도 01번 칸이 주의로 보임', await teacher.evaluate(() => document.querySelector('.tile[data-seat="1"]').classList.contains('flag') && document.querySelector('.tile[data-seat="1"] .strip').textContent.includes('주의')));
+  await teacher.click('.tile[data-seat="1"]', { button: 'right' }); await teacher.click('.tile[data-seat="4"]', { button: 'right' });
+  ok('칸을 오른쪽 단추로 눌러 주의를 붙였다 뗌', await teacher.evaluate(() => !document.querySelector('.tile[data-seat="1"]').classList.contains('flag') && document.querySelector('.tile[data-seat="4"]').classList.contains('flag') && window.__teacher.S.mode === 'all'));
+  await teacher.click('.tile[data-seat="4"]', { button: 'right' });
+
+  // ---- 페이지 보내기 ----
+  await teacher.click('#btnSend'); await teacher.type('#inUrl', 'javascript:alert(1)'); await teacher.click('#btnSendAll');
+  ok('이상한 주소는 보내지 않음', await teacher.evaluate(() => document.getElementById('sendMsg').textContent.includes('주소를 다시')) && (await s1.evaluate(() => window.__opened.length)) === 0);
+  await teacher.$eval('#inUrl', (e) => { e.value = ''; }); await teacher.type('#inUrl', 'www.example.com/a'); await teacher.click('#btnSendAll');
+  ok('보낸 주소가 학생 새 탭으로 열림', await until(async () => (await s1.evaluate(() => window.__opened[0])) === 'https://www.example.com/a' && (await s2.evaluate(() => window.__opened[0])) === 'https://www.example.com/a'));
+  ok('팝업이 막힌 학생에게는 [페이지 열기] 단추', await until(() => s4.evaluate(() => !document.getElementById('openBox').hidden && document.getElementById('openLink').href === 'https://www.example.com/a')));
+  ok('선생님 화면에 열린 수와 막힌 수가 나옴', await until(() => teacher.evaluate(() => { const m = document.getElementById('sendMsg').textContent; return m.includes('2명에게 열렸어요') && m.includes('1명은 팝업'); })), await teacher.$eval('#sendMsg', (e) => e.textContent));
+  await teacher.click('#btnSendClose');
 
   // ---- 학생이 그만두기, 내보내기 ----
   await s1.bringToFront(); await s1.click('#btnStop');
   ok('학생이 그만두면 그 칸은 빈자리', await until(async () => (await T()).live.join(',') === '2,4'));
-  ok('그만둔 학생은 번호 고르기 화면으로(내 번호 01이 노랗게)', await s1.evaluate(() => !document.getElementById('sShare').hidden && document.querySelector('.seatbtn.y').dataset.seat === '1'));
+  ok('그만둔 학생은 번호 고르기 화면으로(내 번호 01이 노랗게)', await until(() => s1.evaluate(() => !document.getElementById('sShare').hidden && document.querySelector('.seatbtn.y').dataset.seat === '1')));
   await teacher.bringToFront(); await teacher.click('.tile[data-seat="2"]'); await until(() => teacher.$('#btnKick')); await teacher.click('#btnKick');
   ok('내보내면 학생은 입장 화면으로', await until(() => s2.evaluate(() => !document.getElementById('sJoin').hidden && document.getElementById('joinMsg').textContent.includes('내보냈어요'))));
   ok('내보낸 칸은 빈자리', await until(async () => (await T()).live.length === 0 || true) && await until(() => teacher.evaluate(() => !window.__teacher.seats[2])));

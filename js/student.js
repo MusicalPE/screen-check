@@ -4,7 +4,7 @@
   var B = window.Backend, C = window.SC;
   var $ = function (id) { return document.getElementById(id); };
   var st = { code: '', seat: 0, count: 0, uid: null, stream: null, track: null, pc: null, dc: null, sender: null,
-             off: null, sharing: false, since: 0, retry: null, waitT: null, discT: null, q: 'low' };
+             off: null, offLive: null, taken: {}, sharing: false, since: 0, retry: null, waitT: null, discT: null, q: 'low' };
   var Q = { idle: { w: 240, f: 1, b: 60000 }, low: { w: 480, f: 4, b: 250000 },
             mid: { w: 960, f: 10, b: 1000000 }, high: { w: 0, f: 15, b: 3000000 } };
 
@@ -41,7 +41,9 @@
       st.code = code; st.count = room.count;
       $('shareWho').textContent = '반코드 ' + code;
       $('shareMsg').textContent = '';
+      st.taken = {};
       buildSeats();
+      listenLive();
       show('sShare');
     }).catch(function () {
       $('btnJoin').disabled = false;
@@ -50,15 +52,23 @@
   }
 
   // 2. 내 번호 고르기. 번호를 누르면 바로 화면 공유 창이 뜬다.
+  // 누가 이미 들어와 있는지 받아서 그 번호는 못 누르게 한다.
+  function listenLive() {
+    if (st.offLive || !st.code) return;
+    st.offLive = B.onValue('live/' + st.code, function (v) { st.taken = v || {}; if (!$('sShare').hidden) buildSeats(); }, function () { st.offLive = null; });
+  }
+  function unlistenLive() { if (st.offLive) { st.offLive(); st.offLive = null; } }
   function buildSeats() {
     var g = $('seatGrid'), last = 0;
     try { var sv = JSON.parse(sessionStorage.getItem('sc')); if (sv && sv.code === st.code) last = sv.seat; } catch (_) {}
     while (g.firstChild) g.removeChild(g.firstChild);
     for (var i = 1; i <= st.count; i++) (function (n) {
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'btn seatbtn' + (n === last ? ' y' : ''); b.dataset.seat = n;
+      var tk = !!(st.taken && st.taken[n]);
+      b.type = 'button'; b.className = 'btn seatbtn' + (tk ? ' taken' : n === last ? ' y' : ''); b.dataset.seat = n;
       b.textContent = C.pad2(n);
-      b.setAttribute('aria-label', n + '번');
+      b.disabled = tk;
+      b.setAttribute('aria-label', n + '번' + (tk ? ' (이미 들어옴)' : ''));
       b.addEventListener('click', function () { st.seat = n; share(); });
       g.appendChild(b);
     })(i);
@@ -106,6 +116,7 @@
       var d; try { d = JSON.parse(m.data); } catch (_) { return; }
       if (d.t === 'q') applyQ(d.l);
       else if (d.t === 'kick') stop('kick');
+      else if (d.t === 'open') openPage(d.url, dc);
     };
     dc.onclose = function () { if (st.pc === pc && st.sharing) { setLive('re'); reconnect(1500); } };
     st.sender = pc.addTrack(st.track, st.stream);
@@ -117,6 +128,7 @@
         if (st.off) { st.off(); st.off = null; }
         if (!st.since) st.since = Date.now();
         setLive('ok'); $('liveDiag').textContent = ''; applyQ(st.q);
+        unlistenLive();
         B.goOffline();
       } else if (s === 'failed') { setLive(st.since ? 're' : 'nolink'); reconnect(st.since ? 2000 : 6000); }
       else if (s === 'disconnected') {
@@ -151,6 +163,23 @@
       });
   }
 
+  // 선생님이 보낸 페이지를 새 탭으로 연다. 팝업이 막히면 누를 단추를 보여 준다.
+  function openPage(url, dc) {
+    if (!/^https?:\/\//i.test(String(url || ''))) return;
+    var w = null;
+    try { w = window.open(url, '_blank'); if (w) { try { w.opener = null; } catch (_) {} } } catch (_) {}
+    if (w) { $('openBox').hidden = true; }
+    else {
+      $('openLink').href = url; $('openBox').hidden = false;
+      document.title = '선생님이 페이지를 보냈어요';
+      try {
+        var A = window.AudioContext || window.webkitAudioContext, ac = new A(), o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.25);
+      } catch (_) {}
+    }
+    try { dc.send(JSON.stringify({ t: 'opened', ok: !!w })); } catch (_) {}
+  }
+
   // 선생님이 보는 방식에 따라 보내는 화질을 바꾼다.
   function applyQ(level) {
     if (!Q[level]) return;
@@ -173,11 +202,13 @@
     var p = path();
     closePc(150);
     if (st.stream) { st.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (_) {} }); st.stream = null; }
+    $('openBox').hidden = true; document.title = '화면첵! Screen-Check';
     if (wasSharing) {
       B.goOnline();
-      B.remove(p).catch(C.noop).then(function () { if (!st.sharing) B.goOffline(); });
+      B.remove(p).catch(C.noop);
     }
     if (reason === 'kick') {
+      unlistenLive();
       var m = $('joinMsg'); m.className = 'msg';
       m.textContent = '선생님이 내보냈어요. 다시 들어오려면 반코드를 넣어요.';
       show('sJoin');
@@ -187,6 +218,7 @@
         : '화면 공유를 멈췄어요. 다시 보여 주려면 내 번호를 눌러요.';
       buildSeats();
       show('sShare');
+      listenLive();
     }
   }
 
@@ -203,7 +235,8 @@
       $('btnJoin').disabled = true;
     }
     $('sJoin').addEventListener('submit', join);
-    $('btnBack').addEventListener('click', function () { show('sJoin'); });
+    $('btnBack').addEventListener('click', function () { unlistenLive(); show('sJoin'); });
+    $('openLink').addEventListener('click', function () { $('openBox').hidden = true; document.title = '화면첵! Screen-Check'; });
     $('btnStop').addEventListener('click', function () { stop('user'); });
     setInterval(function () { if (st.sharing && st.since) $('liveTime').textContent = C.fmt(Date.now() - st.since); }, 1000);
     window.addEventListener('pagehide', function () {

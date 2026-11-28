@@ -47,6 +47,7 @@
       if (v && v.uid !== uid) return false;
       return true;
     }
+    if (ks[0] === 'live') { var rm = getAt('rooms/' + ks[1]); return !!rm && rm.owner === uid; }
     if (ks[0] === 'teachers') return ks[1] === uid;
     return false;
   }
