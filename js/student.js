@@ -117,8 +117,8 @@
       var d; try { d = JSON.parse(m.data); } catch (_) { return; }
       if (d.t === 'q') applyQ(d.l);
       else if (d.t === 'kick') stop('kick');
-      else if (d.t === 'open') openPage(d.url, dc);
-      else if (d.t === 'flag') setFlag(!!d.on);
+      else if (d.t === 'open') openPage(d.url, dc, !!d.snd);
+      else if (d.t === 'flag') setFlag(!!d.on, !!d.snd);
     };
     dc.onclose = function () { if (st.pc === pc && st.sharing) { setLive('re'); reconnect(1500); } };
     st.sender = pc.addTrack(st.track, st.stream);
@@ -167,6 +167,7 @@
 
   // 다른 창을 보고 있어도 알아차리게: 소리, 탭 제목, (허용했다면) 알림 창
   function beep(freqs) {
+    window.__beeps = (window.__beeps || 0) + 1;
     try {
       var A = window.AudioContext || window.webkitAudioContext, ac = new A(), t = ac.currentTime;
       freqs.forEach(function (f, i) {
@@ -184,15 +185,15 @@
     try { if ('Notification' in window && Notification.permission === 'default') { var p = Notification.requestPermission(); if (p && p.catch) p.catch(C.noop); } } catch (_) {}
   }
   var TITLE = '화면첵! Screen-Check';
-  function setFlag(on) {
+  function setFlag(on, snd) {
     st.flag = on;
     $('flagBox').hidden = !on;
     document.title = on ? '선생님이 주의를 줬어요' : TITLE;
-    if (on) { beep([660, 440, 660]); notify('선생님이 주의를 줬어요', '하던 공부로 돌아가요.'); }
+    if (on) { if (snd) beep([660, 440, 660]); notify('선생님이 주의를 줬어요', '하던 공부로 돌아가요.'); }
   }
 
   // 선생님이 보낸 페이지를 새 탭으로 연다. 팝업이 막히면 누를 단추를 보여 준다.
-  function openPage(url, dc) {
+  function openPage(url, dc, snd) {
     if (!/^https?:\/\//i.test(String(url || ''))) return;
     var w = null;
     try { w = window.open(url, '_blank'); if (w) { try { w.opener = null; } catch (_) {} } } catch (_) {}
@@ -200,7 +201,7 @@
     else {
       $('openLink').href = url; $('openBox').hidden = false;
       document.title = '선생님이 페이지를 보냈어요';
-      beep([880]); notify('선생님이 페이지를 보냈어요', '화면첵 탭에서 [페이지 열기]를 눌러요.');
+      if (snd) beep([880]); notify('선생님이 페이지를 보냈어요', '화면첵 탭에서 [페이지 열기]를 눌러요.');
     }
     try { dc.send(JSON.stringify({ t: 'opened', ok: !!w })); } catch (_) {}
   }

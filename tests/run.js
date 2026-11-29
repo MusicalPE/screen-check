@@ -125,6 +125,7 @@ async function until(fn, ms, step) { const t = Date.now(); for (;;) { try { cons
   ok('마지막 다음은 01번으로', (await T()).sel === 1);
   await teacher.click('#btnFlag');
   ok('주의를 주면 그 학생 화면에 빨간 알림이 뜸(다른 학생은 아님)', await until(async () => (await s1.evaluate(() => !document.getElementById('flagBox').hidden && document.title.includes('주의'))) && (await s2.evaluate(() => document.getElementById('flagBox').hidden))));
+  ok('소리는 기본으로 꺼져 있어 울리지 않음', (await s1.evaluate(() => window.__beeps || 0)) === 0);
   ok('주의 표시를 누르면 목록의 01번이 빨갛게', await teacher.evaluate(() => document.querySelector('.row[data-seat="1"]').classList.contains('flag') && document.getElementById('btnFlag').textContent === '주의 풀기'));
 
   await teacher.click('#btnHome');
@@ -153,6 +154,13 @@ async function until(fn, ms, step) { const t = Date.now(); for (;;) { try { cons
   ok('주의를 풀면 01번 학생의 알림이 사라지고, 04번에게는 뜸', await until(async () => (await s1.evaluate(() => document.getElementById('flagBox').hidden && !document.title.includes('주의'))) && (await s4.evaluate(() => !document.getElementById('flagBox').hidden))));
   await teacher.click('.tile[data-seat="4"]', { button: 'right' });
   ok('04번도 풀면 알림이 사라짐', await until(() => s4.evaluate(() => document.getElementById('flagBox').hidden)));
+  await teacher.click('#btnMenu'); await teacher.click('#btnSound');
+  ok('메뉴에서 학생 알림 소리를 켬', (await teacher.$eval('#btnSound', (e) => e.textContent)) === '학생 알림 소리: 켬');
+  await teacher.click('#btnMenuClose');
+  await teacher.click('.tile[data-seat="2"]', { button: 'right' });
+  ok('소리를 켜고 주의를 주면 그 학생에게만 울림', await until(async () => (await s2.evaluate(() => window.__beeps || 0)) === 1) && (await s1.evaluate(() => window.__beeps || 0)) === 0);
+  await teacher.click('.tile[data-seat="2"]', { button: 'right' });
+  await teacher.click('#btnMenu'); await teacher.click('#btnSound'); await teacher.click('#btnMenuClose');
 
   // ---- 페이지 보내기 ----
   await teacher.click('#btnSend'); await teacher.type('#inUrl', 'javascript:alert(1)'); await teacher.click('#btnSendAll');

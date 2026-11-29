@@ -5,7 +5,7 @@
   var $ = function (id) { return document.getElementById(id); };
   var COLORS = [['검정', '#111111'], ['노랑', '#FFD400'], ['초록', '#1FAF5A'], ['파랑', '#2F6FEB'], ['빨강', '#FF3B30']];
   var S = { user: null, code: null, count: 24, mode: 'all', sel: 1, picks: [1, 2, 3, 4], auto: 0, autoC: 0,
-            note: '', noteT: null, flags: {}, liveSig: null, sent: { ok: 0, blocked: 0 }, pen: false, color: '#FF3B30', hl: false, strokes: [], strokesSeat: 0, drawing: false, t0: Date.now(), confirmNew: false };
+            note: '', noteT: null, flags: {}, liveSig: null, sent: { ok: 0, blocked: 0 }, sound: false, pen: false, color: '#FF3B30', hl: false, strokes: [], strokesSeat: 0, drawing: false, t0: Date.now(), confirmNew: false };
   var seats = {};      // 번호 -> { pc, dc, stream, uid, since, connected }
   var videos = {};     // 번호 -> <video>
   var handled = {};
@@ -22,7 +22,7 @@
   }
   function isOn(n) { return !!(seats[n] && seats[n].connected); }
   function isFlag(n) { return isOn(n) && !!S.flags[n]; }
-  function sendFlag(n) { var s = seats[n]; try { if (s && s.dc && s.dc.readyState === 'open') s.dc.send(JSON.stringify({ t: 'flag', on: !!S.flags[n] })); } catch (_) {} }
+  function sendFlag(n) { var s = seats[n]; try { if (s && s.dc && s.dc.readyState === 'open') s.dc.send(JSON.stringify({ t: 'flag', on: !!S.flags[n], snd: S.sound })); } catch (_) {} }
   function toggleFlag(n) { if (!isOn(n)) return; if (S.flags[n]) delete S.flags[n]; else S.flags[n] = true; sendFlag(n); render(); }
   function onList() {
     var a = []; for (var i = 1; i <= S.count; i++) if (isOn(i)) a.push(i); return a;
@@ -435,8 +435,16 @@
   function openMenu() {
     $('inCount2').value = S.count; $('menuMsg').textContent = ''; $('menuMsg').className = 'msg';
     S.confirmNew = false; $('btnNewCode').textContent = '새 반코드 받기';
+    showSound();
     $('verLabel').textContent = '화면첵! ' + window.SC_VERSION + ' 베타 · 음악적체육인';
     $('ovMenu').hidden = false;
+  }
+  // 주의를 주거나 페이지를 보낼 때 학생 기기에서 소리를 낼지. 기본은 끔.
+  function showSound() {
+    var b = $('btnSound');
+    b.textContent = '학생 알림 소리: ' + (S.sound ? '켬' : '끔');
+    b.setAttribute('aria-pressed', S.sound ? 'true' : 'false');
+    b.classList.toggle('g', S.sound);
   }
   function saveCount() {
     var n = clampCount($('inCount2').value); $('inCount2').value = n;
@@ -487,7 +495,7 @@
     var n = 0;
     list.forEach(function (seat) {
       var s = seats[seat];
-      try { if (s && s.dc && s.dc.readyState === 'open') { s.dc.send(JSON.stringify({ t: 'open', url: url })); n++; } } catch (_) {}
+      try { if (s && s.dc && s.dc.readyState === 'open') { s.dc.send(JSON.stringify({ t: 'open', url: url, snd: S.sound })); n++; } } catch (_) {}
     });
     m.className = n ? 'msg ok' : 'msg';
     m.textContent = n ? n + '명에게 보냈어요.' : '들어온 학생이 없어요.';
@@ -533,6 +541,8 @@
     $('inUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); sendPage(onList()); } });
     $('btnMenu').addEventListener('click', openMenu);
     $('btnMenuClose').addEventListener('click', function () { $('ovMenu').hidden = true; });
+    try { S.sound = localStorage.getItem('scSound') === '1'; } catch (_) {}
+    $('btnSound').addEventListener('click', function () { S.sound = !S.sound; try { localStorage.setItem('scSound', S.sound ? '1' : '0'); } catch (_) {} showSound(); });
     $('btnSaveCount').addEventListener('click', saveCount);
     $('btnNewCode').addEventListener('click', newCode);
     $('btnLogout').addEventListener('click', function () { $('ovMenu').hidden = true; B.signOut(); });
