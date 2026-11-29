@@ -1,6 +1,6 @@
 {
   "name": "screen-check",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "private": true,
   "description": "화면첵! Screen-Check",
   "scripts": {

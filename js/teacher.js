@@ -22,7 +22,8 @@
   }
   function isOn(n) { return !!(seats[n] && seats[n].connected); }
   function isFlag(n) { return isOn(n) && !!S.flags[n]; }
-  function toggleFlag(n) { if (!isOn(n)) return; if (S.flags[n]) delete S.flags[n]; else S.flags[n] = true; render(); }
+  function sendFlag(n) { var s = seats[n]; try { if (s && s.dc && s.dc.readyState === 'open') s.dc.send(JSON.stringify({ t: 'flag', on: !!S.flags[n] })); } catch (_) {} }
+  function toggleFlag(n) { if (!isOn(n)) return; if (S.flags[n]) delete S.flags[n]; else S.flags[n] = true; sendFlag(n); render(); }
   function onList() {
     var a = []; for (var i = 1; i <= S.count; i++) if (isOn(i)) a.push(i); return a;
   }
@@ -102,7 +103,7 @@
     };
     pc.ondatachannel = function (e) {
       s.dc = e.channel;
-      s.dc.onopen = function () { sendQ(seat); };
+      s.dc.onopen = function () { sendQ(seat); if (S.flags[seat]) sendFlag(seat); };
       s.dc.onmessage = function (m) {
         var d; try { d = JSON.parse(m.data); } catch (_) { return; }
         if (seats[seat] !== s) return;
@@ -270,7 +271,7 @@
     bar.appendChild(h('span', on ? 'live' : '', on ? '● 실시간' : '빈자리'));
     if (on) { var tm = h('span', 'tm', '사용 ' + C.fmt(Date.now() - seats[seat].since)); tm.dataset.since = seats[seat].since; tm.dataset.pre = '사용 '; bar.appendChild(tm); }
     bar.appendChild(h('span', 'sp'));
-    if (on) { var fb = h('button', 'btn' + (isFlag(seat) ? ' r' : ''), isFlag(seat) ? '주의 풀기' : '주의 표시'); fb.type = 'button'; fb.id = 'btnFlag'; fb.setAttribute('aria-pressed', isFlag(seat) ? 'true' : 'false'); fb.addEventListener('click', function () { toggleFlag(seat); }); bar.appendChild(fb); }
+    if (on) { var fb = h('button', 'btn' + (isFlag(seat) ? ' r' : ''), isFlag(seat) ? '주의 풀기' : '주의 주기'); fb.type = 'button'; fb.id = 'btnFlag'; fb.setAttribute('aria-pressed', isFlag(seat) ? 'true' : 'false'); fb.addEventListener('click', function () { toggleFlag(seat); }); bar.appendChild(fb); }
     if (on) { var kb = h('button', 'btn', '내보내기'); kb.type = 'button'; kb.id = 'btnKick'; kb.addEventListener('click', function () { kick(seat); }); bar.appendChild(kb); }
     big.appendChild(bar);
 

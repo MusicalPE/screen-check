@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&family=Nanum+Gothic+Coding:wght@400;700&display=swap">
-<link rel="stylesheet" href="css/style.css?v=0.5.1">
+<link rel="stylesheet" href="css/style.css?v=0.6.0">
 </head>
 <body>
 <div class="center">
@@ -43,6 +43,10 @@
       <h1 id="liveTitle">연결하는 중</h1>
       <p id="liveDesc">잠깐만 기다려요.</p>
       <button id="btnStop" class="btn" type="button">공유 그만하기</button>
+      <div id="flagBox" class="flagbox" role="alert" hidden>
+        <p><b>선생님이 주의를 줬어요</b></p>
+        <p>하던 공부로 돌아가요.</p>
+      </div>
       <div id="openBox" class="openbox" hidden>
         <p><b>선생님이 페이지를 보냈어요</b></p>
         <a id="openLink" class="btn y big" target="_blank" rel="noopener">페이지 열기</a>
@@ -55,9 +59,9 @@
 <script src="vendor/firebase-app-compat.js"></script>
 <script src="vendor/firebase-auth-compat.js"></script>
 <script src="vendor/firebase-database-compat.js"></script>
-<script src="js/config.js?v=0.5.1"></script>
-<script src="js/common.js?v=0.5.1"></script>
-<script src="js/backend.js?v=0.5.1"></script>
-<script src="js/student.js?v=0.5.1"></script>
+<script src="js/config.js?v=0.6.0"></script>
+<script src="js/common.js?v=0.6.0"></script>
+<script src="js/backend.js?v=0.6.0"></script>
+<script src="js/student.js?v=0.6.0"></script>
 </body>
 </html>

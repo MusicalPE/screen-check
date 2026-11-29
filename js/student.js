@@ -31,6 +31,7 @@
     var msg = $('joinMsg'); msg.className = 'msg';
     if (code.length !== 4) { msg.textContent = '반코드는 숫자 4개예요.'; return; }
     msg.textContent = ''; $('btnJoin').disabled = true;
+    askNotify();
     B.goOnline();
     B.signInAnon().then(function (u) {
       st.uid = u.uid;
@@ -117,6 +118,7 @@
       if (d.t === 'q') applyQ(d.l);
       else if (d.t === 'kick') stop('kick');
       else if (d.t === 'open') openPage(d.url, dc);
+      else if (d.t === 'flag') setFlag(!!d.on);
     };
     dc.onclose = function () { if (st.pc === pc && st.sharing) { setLive('re'); reconnect(1500); } };
     st.sender = pc.addTrack(st.track, st.stream);
@@ -163,6 +165,32 @@
       });
   }
 
+  // 다른 창을 보고 있어도 알아차리게: 소리, 탭 제목, (허용했다면) 알림 창
+  function beep(freqs) {
+    try {
+      var A = window.AudioContext || window.webkitAudioContext, ac = new A(), t = ac.currentTime;
+      freqs.forEach(function (f, i) {
+        var o = ac.createOscillator(), g = ac.createGain();
+        o.frequency.value = f; g.gain.value = 0.12; o.connect(g); g.connect(ac.destination);
+        o.start(t + i * 0.28); o.stop(t + i * 0.28 + 0.22);
+      });
+      setTimeout(function () { try { ac.close(); } catch (_) {} }, freqs.length * 300 + 500);
+    } catch (_) {}
+  }
+  function notify(title, body) {
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body: body, icon: 'icons/icon-192.png', tag: 'screen-check' }); } catch (_) {}
+  }
+  function askNotify() {
+    try { if ('Notification' in window && Notification.permission === 'default') { var p = Notification.requestPermission(); if (p && p.catch) p.catch(C.noop); } } catch (_) {}
+  }
+  var TITLE = '화면첵! Screen-Check';
+  function setFlag(on) {
+    st.flag = on;
+    $('flagBox').hidden = !on;
+    document.title = on ? '선생님이 주의를 줬어요' : TITLE;
+    if (on) { beep([660, 440, 660]); notify('선생님이 주의를 줬어요', '하던 공부로 돌아가요.'); }
+  }
+
   // 선생님이 보낸 페이지를 새 탭으로 연다. 팝업이 막히면 누를 단추를 보여 준다.
   function openPage(url, dc) {
     if (!/^https?:\/\//i.test(String(url || ''))) return;
@@ -172,10 +200,7 @@
     else {
       $('openLink').href = url; $('openBox').hidden = false;
       document.title = '선생님이 페이지를 보냈어요';
-      try {
-        var A = window.AudioContext || window.webkitAudioContext, ac = new A(), o = ac.createOscillator(), g = ac.createGain();
-        o.frequency.value = 880; g.gain.value = 0.08; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.25);
-      } catch (_) {}
+      beep([880]); notify('선생님이 페이지를 보냈어요', '화면첵 탭에서 [페이지 열기]를 눌러요.');
     }
     try { dc.send(JSON.stringify({ t: 'opened', ok: !!w })); } catch (_) {}
   }
@@ -202,7 +227,7 @@
     var p = path();
     closePc(150);
     if (st.stream) { st.stream.getTracks().forEach(function (t) { try { t.stop(); } catch (_) {} }); st.stream = null; }
-    $('openBox').hidden = true; document.title = '화면첵! Screen-Check';
+    $('openBox').hidden = true; $('flagBox').hidden = true; st.flag = false; document.title = TITLE;
     if (wasSharing) {
       B.goOnline();
       B.remove(p).catch(C.noop);
